@@ -192,7 +192,7 @@
           var q = st.q.toLowerCase().trim();
           return semua().filter(function (o) {
             if (st.hanyaAktif && !o.aktif) return false;
-            if (cfg.chip && st.lantai && (st.lantai === "?" ? !!o.f : o.f !== st.lantai)) return false;   // "?" = tanpa lantai/kelompok
+            if (cfg.chip && st.lantai && o.f !== st.lantai) return false;
             return !q || cfg.teksCari(o).toLowerCase().indexOf(q) >= 0;
           });
         }
@@ -207,7 +207,7 @@
               onclick: function () { st.lantai = nilai; st.hal = 1; isi(); } }, label, h("small", { text: String(n) }));
           }
           chipWadah.appendChild(chip("", "Semua", semua().length));
-          urut.forEach(function (f) { chipWadah.appendChild(chip(f, f === "?" ? "Tanpa lantai" : f, cnt[f])); });
+          urut.forEach(function (f) { chipWadah.appendChild(chip(f === "?" ? "" : f, f === "?" ? "Tanpa lantai" : f, cnt[f])); });
           chipWadah.hidden = urut.length < 2;
         }
 
@@ -426,72 +426,16 @@
   CFG_PETUGAS.formUbah = function (o, segar) { formNama(CFG_PETUGAS, o, segar); };
   var tampilPetugas = bangunDaftar(CFG_PETUGAS);
 
-  /* Zona: nama + kelompok cakupan. Kelompok menentukan zona masuk panel mana di Cakupan zona (contoh L1, LG, EXTERNAL).
-     Kosong = otomatis dari pola nama ("L4 - 1" masuk L4). */
-  function opsiKelompok(saatIni) {
-    var set = {}, urut = [];
-    (K.data.zona || []).forEach(function (o) { if (o.f && !set[o.f]) { set[o.f] = 1; urut.push(o.f); } });
-    if (saatIni && !set[saatIni]) urut.push(saatIni);
-    urut.sort(function (a, b) { return a.localeCompare(b, "id", { numeric: true }); });
-    var pilihan = [["", "Otomatis dari nama zona"]];
-    urut.forEach(function (f) { pilihan.push([f, f]); });
-    return pilihan;
-  }
-
-  function formZona(o, segar) {
-    var ubah = !!o;
-    DB.form({
-      judul: ubah ? "Ubah zona" : "Tambah zona",
-      info: ubah ? CFG_ZONA.infoUbah : CFG_ZONA.infoTambah,
-      simpan: ubah ? "Simpan perubahan" : "Tambah",
-      bidang: [
-        ubah
-          ? { id: "n", label: "Nama zona", nilai: o.n, maks: 80 }
-          : { id: "n", label: "Nama zona (satu per baris)", tipe: "textarea", rows: 5, nilai: "", placeholder: CFG_ZONA.contoh,
-              bantuan: "Boleh tempel banyak nama sekaligus. Semuanya masuk kelompok yang dipilih di bawah." },
-        { id: "g", label: "Kelompok cakupan", tipe: "select", nilai: ubah ? (o.g || "") : "", pilihan: opsiKelompok(ubah ? o.g : ""), separuh: true,
-          bantuan: "Zona sekelompok dihitung bersama di Cakupan zona." },
-        { id: "gb", label: "Atau kelompok baru", nilai: "", maks: 12, separuh: true, placeholder: "Contoh: EXTERNAL",
-          bantuan: "Huruf/angka, maksimal 12. Kalau diisi, dipakai menggantikan pilihan di kiri." }
-      ],
-      periksa: function (v) {
-        if (!(ubah ? v.n.trim() : uraiNama(v.n).length)) return "Isi nama zona dulu.";
-        var gb = String(v.gb || "").replace(/\s+/g, "");
-        if (gb && !/^[A-Za-z0-9]{1,12}$/.test(gb)) return "Kelompok baru hanya boleh huruf/angka, maksimal 12 karakter.";
-        return "";
-      },
-      kirim: function (v) {
-        var g = String(v.gb || "").replace(/\s+/g, "") || v.g;
-        if (ubah) return kirimMaster("ZONA", { op: "ubah", lama: { n: o.n }, data: { n: v.n, g: g } });
-        var nama = uraiNama(v.n);
-        if (nama.length === 1) return kirimMaster("ZONA", { op: "tambah", data: { n: nama[0], g: g } });
-        return kirimMaster("ZONA", { op: "impor", baris: nama.map(function (n) { return { n: n, g: g }; }) });
-      },
-      selesai: function (r) {
-        if (r.op === "impor") {
-          PC.toast("Daftar zona: " + ringkasImpor(r), "ok");
-          if (r.galat && r.galat.length) tampilGalatImpor(r.galat, r.jumlahGalat);
-        } else PC.toast(ubah ? "Diperbarui." : "Ditambahkan.", "ok");
-        segar();
-      }
-    });
-  }
-
   var CFG_ZONA = {
-    jenis: "ZONA", kunci: "zona", satu: "zona", judulPanel: "Daftar zona", labelNama: "Nama zona", cariHint: "Cari zona atau kelompok",
-    contoh: "Basement LG\nLobby Utama", tambahLabel: "Tambah zona", chip: true,
-    infoTambah: "Zona tampil di form patroli. Kelompok cakupan menentukan zona masuk panel mana di Cakupan zona (contoh L1, LG, EXTERNAL). " +
-      "Kosongkan untuk otomatis: nama berpola \"L4 - 1\" masuk kelompok L4.",
-    infoUbah: "Nama zona di laporan lama tidak ikut berubah. Mengubah kelompok langsung berlaku di Cakupan zona.",
-    teksCari: function (o) { return o.n + " " + (o.f || ""); }, kolom: ["Zona", "Kelompok cakupan"],
-    sel: function (o) {
-      return [h("td", { class: "nama", text: o.n }),
-        h("td", null, o.g ? h("span", { class: "lencana l-ok", text: o.g }) : h("span", { class: "oleh", text: o.f ? o.f + " \u00b7 otomatis" : "tanpa kelompok" }))];
-    },
+    jenis: "ZONA", kunci: "zona", satu: "zona", judulPanel: "Daftar zona", labelNama: "Nama zona", cariHint: "Cari zona",
+    contoh: "Basement LG\nLobby Utama", tambahLabel: "Tambah zona",
+    infoTambah: "Zona tampil di form patroli. Beri nama berpola \"L4 - 1\" agar petugas bisa memilih per lantai, lalu titiknya.", infoUbah: "Nama zona di laporan lama tidak ikut berubah.",
+    teksCari: function (o) { return o.n; }, kolom: ["Zona"],
+    sel: function (o) { return [h("td", { class: "nama", text: o.n }) ]; },
     kosong: "Belum ada zona. Tambahkan minimal satu."
   };
-  CFG_ZONA.formTambah = function (segar) { formZona(null, segar); };
-  CFG_ZONA.formUbah = function (o, segar) { formZona(o, segar); };
+  CFG_ZONA.formTambah = function (segar) { formNama(CFG_ZONA, null, segar); };
+  CFG_ZONA.formUbah = function (o, segar) { formNama(CFG_ZONA, o, segar); };
   var tampilZona = bangunDaftar(CFG_ZONA);
 
   /* ---------------------------------------------------------- ITEM CHECKLIST */
