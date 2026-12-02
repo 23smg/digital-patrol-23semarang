@@ -246,7 +246,7 @@
     if (editAktif) { v.tiga = false; v.rot = 0; v.tilt = 0; }
     var eng = null, btn3 = null;
     if (d.berkas) {
-      var gbr = h("img", { class: "peta-gambar", src: "denah/" + encodeURIComponent(d.berkas), alt: "Denah " + (d.nama || S.aktif + 1), draggable: "false" });
+      var gbr = h("img", { class: "peta-gambar", alt: "Denah " + (d.nama || S.aktif + 1), draggable: "false" });
       if (S.rasio[d.berkas]) bidang.style.aspectRatio = S.rasio[d.berkas];
       gbr.addEventListener("load", function () {
         S.rasio[d.berkas] = gbr.naturalWidth + " / " + gbr.naturalHeight;
@@ -254,11 +254,15 @@
       });
       gbr.addEventListener("error", function () {
         gbr.hidden = true;
-        bidang.appendChild(h("div", { class: "peta-galat", text: "Gambar denah tidak ditemukan: denah/" + d.berkas + ". Unggah file itu ke folder denah di GitHub." }));
+        bidang.appendChild(h("div", { class: "peta-galat", text: /^u-/.test(d.berkas)
+          ? "Gambar denah belum bisa dimuat. Coba Muat ulang, atau unggah gambarnya lagi."
+          : "Gambar denah tidak ditemukan: denah/" + d.berkas + ". Unggah gambar lewat tombol Unggah gambar di bawah, atau taruh file itu di folder denah di GitHub." }));
       });
       plat.appendChild(gbr);
+      // Gambar bawaan dari folder denah/, gambar unggahan admin dari Drive.
+      PC.gambarDenah(d.berkas).then(function (u) { gbr.src = u; }).catch(function () { gbr.dispatchEvent(new Event("error")); });
     } else {
-      bidang.appendChild(h("div", { class: "peta-galat", text: "Denah ini belum punya gambar. Isi nama berkas di bawah, lalu Simpan denah." }));
+      bidang.appendChild(h("div", { class: "peta-galat", text: "Denah ini belum punya gambar. Klik Unggah gambar di bawah." }));
     }
     pasangTitik(d, plat, zona, status);
 
@@ -335,13 +339,72 @@
     });
   }
 
+  // Gambar diperkecil di perangkat (sisi terpanjang 2400 px, JPEG) agar cepat diunggah dan ringan dimuat di HP petugas.
+  function perkecilGambar(file) {
+    return new Promise(function (ok, gagal) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        URL.revokeObjectURL(url);
+        var r = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight));
+        var w = Math.max(1, Math.round(im.naturalWidth * r)), t = Math.max(1, Math.round(im.naturalHeight * r));
+        var cv = document.createElement("canvas"); cv.width = w; cv.height = t;
+        var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, t); cx.drawImage(im, 0, 0, w, t);
+        var q = 0.88;
+        (function coba() {
+          cv.toBlob(function (bl) {
+            if (!bl) { gagal(new Error("Gambar tidak bisa diproses.")); return; }
+            if (bl.size > 1800000 && q > 0.5) { q -= 0.12; coba(); return; }
+            if (bl.size > 3500000) { gagal(new Error("Gambar terlalu besar. Perkecil dulu.")); return; }
+            ok(bl);
+          }, "image/jpeg", q);
+        })();
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); gagal(new Error("Berkas itu bukan gambar yang valid.")); };
+      im.src = url;
+    });
+  }
+  function bacaDataUrl(blob) {
+    return new Promise(function (ok, gagal) {
+      var fr = new FileReader();
+      fr.onload = function () { ok(fr.result); };
+      fr.onerror = function () { gagal(new Error("Gambar tidak bisa dibaca.")); };
+      fr.readAsDataURL(blob);
+    });
+  }
+
+  // Unggah gambar denah langsung dari dashboard (disimpan di Drive), lalu daftar denah otomatis disimpan.
+  function unggahGambar(d, file) {
+    if (S.mengunggah || S.menyimpan) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { PC.toast("Pilih gambar JPG, PNG atau WEBP.", "bad"); return; }
+    S.mengunggah = true; render();
+    perkecilGambar(file).then(function (blob) {
+      return bacaDataUrl(blob).then(function (du) {
+        return DB.panggil("petaDenahUnggah", { dataUrl: du }, 90000).then(function (r) { return { r: r, blob: blob }; });
+      });
+    }).then(function (x) {
+      S.mengunggah = false;
+      if (!x.r || x.r.status !== "SUCCESS" || !x.r.berkas) { PC.toast(pesanGalat(x.r), "bad"); render(); return; }
+      PC.simpanGambarDenah(x.r.berkas, x.blob);
+      d.berkas = x.r.berkas; S.kotorDaftar = true;
+      if (!d.nama) d.nama = file.name.replace(/\.[^.]+$/, "").slice(0, 40);
+      simpanDaftar();   // langsung disimpan supaya denah dan gambarnya tersedia, termasuk untuk HP petugas
+    }).catch(function (e) {
+      S.mengunggah = false; PC.toast((e && e.message) || "Gagal mengunggah gambar.", "bad"); render();
+    });
+  }
+
   function panelBerkas(d) {
     var nama = h("input", { type: "text", class: "input", maxlength: "40", value: d.nama, placeholder: "Contoh: Lantai LG", "aria-label": "Nama denah",
       oninput: function (ev) { d.nama = ev.target.value; S.kotorDaftar = true; } });
     var berkas = h("input", { type: "text", class: "input", maxlength: "64", value: d.berkas, placeholder: "contoh: denah-lg.jpg", "aria-label": "Nama berkas gambar",
       oninput: function (ev) { d.berkas = ev.target.value.trim(); S.kotorDaftar = true; } });
+    var pilihFile = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp", hidden: true, "aria-label": "Pilih gambar denah",
+      onchange: function (ev) { var f = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (f) unggahGambar(d, f); } });
     var aksi = h("div", { class: "rapat" },
-      h("button", { type: "button", class: "btn btn-kecil", text: S.menyimpan ? "Menyimpan..." : "Simpan denah", disabled: S.menyimpan, onclick: simpanDaftar }),
+      pilihFile,
+      h("button", { type: "button", class: "btn btn-kecil", text: S.mengunggah ? "Mengunggah..." : (d.berkas ? "Ganti gambar" : "Unggah gambar"), disabled: S.mengunggah || S.menyimpan,
+        onclick: function () { pilihFile.click(); } }),
+      h("button", { type: "button", class: "btn btn-kecil btn-garis", text: S.menyimpan ? "Menyimpan..." : "Simpan denah", disabled: S.menyimpan || S.mengunggah, onclick: simpanDaftar }),
       h("button", { type: "button", class: "btn btn-kecil btn-garis", text: "Tambah denah", disabled: S.menyimpan || S.denah.length >= 40,
         onclick: function () { S.denah.push({ id: "", nama: "", berkas: "", lantai: "", pin: {} }); S.aktif = S.denah.length - 1; S.kotorDaftar = true; S.sel = ""; S.pilih = ""; render(); } }),
       h("button", { type: "button", class: "btn btn-kecil btn-garis", text: "Hapus denah ini", disabled: S.menyimpan || S.denah.length <= 1,
@@ -353,8 +416,8 @@
     return h("div", { class: "panel" },
       h("div", { class: "panel-kepala" }, h("h2", { text: "Gambar denah" })),
       h("div", { class: "panel-isi" },
-        h("div", { class: "pengantar", text: "Gambar ada di folder denah di GitHub. Unggah dulu, lalu tulis nama berkasnya." }),
-        h("div", { class: "peta-isian" }, h("label", null, h("span", { class: "label", text: "Nama denah" }), nama), h("label", null, h("span", { class: "label", text: "Nama berkas" }), berkas)),
+        h("div", { class: "pengantar", text: "Unggah gambar denah (JPG, PNG atau WEBP) langsung dari sini. Gambar disimpan di Google Drive, tidak perlu GitHub atau mengubah script. Setelah denah punya gambar, pilih lantainya di panel Atur titik denah." }),
+        h("div", { class: "peta-isian" }, h("label", null, h("span", { class: "label", text: "Nama denah" }), nama), h("label", null, h("span", { class: "label", text: "Nama berkas (otomatis; isi manual hanya untuk gambar di GitHub)" }), berkas)),
         aksi,
         d.id ? null : h("div", { class: "oleh", text: "Simpan denah dulu sebelum menaruh titik." })));
   }

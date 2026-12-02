@@ -223,7 +223,7 @@
     if (!a) { el.hidden = true; return; }
     var p = { berkas: a[0], x: a[1], y: a[2] };
     var kotak = h("div", { class: "peta-kotak" }), plat = h("div", { class: "peta-plat" });
-    var img = h("img", { src: "denah/" + encodeURIComponent(p.berkas || (String(p.denah).toLowerCase() + ".jpg")), alt: "Denah letak " + z, draggable: "false" });
+    var img = h("img", { alt: "Denah letak " + z, draggable: "false" });
     plat.appendChild(img);
     plat.appendChild(h("div", { class: "peta-pin", style: { left: (p.x * 100) + "%", top: (p.y * 100) + "%" } },
       h("span", { class: "peta-pin-ikon" }), h("span", { class: "peta-pin-label", text: z })));
@@ -254,6 +254,8 @@
       siap = false; atur();
     });
     img.addEventListener("error", function () { el.hidden = true; });
+    // Gambar bawaan dari folder denah/, gambar unggahan admin dari Drive (lalu disimpan di perangkat).
+    PC.gambarDenah(p.berkas || (String(p.denah).toLowerCase() + ".jpg")).then(function (u) { img.src = u; }).catch(function () { el.hidden = true; });
     chip3 = h("button", { type: "button", class: "peta-zoom", "aria-pressed": "false", title: "Putar dan miringkan denah", text: "3D", onclick: function () { eng.tiga(!v.tiga); } });
     el.appendChild(h("div", { class: "peta-judul" }, h("b", { text: "Lokasi tetap QR" }), h("span", { class: "peta-petunjuk", text: "Cubit untuk zoom" }), chip3));
     el.appendChild(kotak);

@@ -1,7 +1,7 @@
 /* versi.js - satu-satunya tempat nomor versi aplikasi.
    Diubah setiap ada pembaruan atau perubahan fitur. Service worker (sw.js) memakai nomor ini sebagai nama cache,
    jadi versi baru otomatis memuat ulang semua berkas di HP petugas, dan nomornya tampil otomatis di halaman. */
-self.APP_VERSI = "2.16.0";
+self.APP_VERSI = "2.17.0";
 self.APP_TANGGAL = "1 Des 2026";
 (function () {
   "use strict";
