@@ -152,7 +152,13 @@
   /* ---------- Daftar zona terjadwal ---------- */
   // Saran zona berikutnya: yang terlambat atau belum dipatroli hari ini.
   // Zona yang ditampilkan: bila petugas punya lantai tugas dan shift berjalan, hanya zona lantainya (yang belum dipatroli ronde ini di atas).
-  function lantaiZonaJs(z) { var m = String(z || "").trim().match(/^([A-Za-z0-9]{1,4})\s*[-\u2013]/); return m ? m[1].toUpperCase() : ""; }
+  // Kelompok cakupan yang diatur admin (master.kelompokZona) didahulukan; bila tidak ada, dibaca dari pola nama zona.
+  function lantaiZonaJs(z) {
+    var nama = String(z || "").trim(), kz = master && master.kelompokZona;
+    if (kz && Object.prototype.hasOwnProperty.call(kz, nama) && kz[nama]) return String(kz[nama]).toUpperCase();
+    var m = nama.match(/^([A-Za-z0-9]{1,12})\s*[-\u2013]/);
+    return m ? m[1].toUpperCase() : "";
+  }
   function zonaTampil() {
     var semua = master ? master.daftarZona : [];
     var lt = lantaiDipilih || (kunci && kunci.lantai) || "";
@@ -217,7 +223,7 @@
     if (!a) { el.hidden = true; return; }
     var p = { berkas: a[0], x: a[1], y: a[2] };
     var kotak = h("div", { class: "peta-kotak" }), plat = h("div", { class: "peta-plat" });
-    var img = h("img", { src: "denah/" + encodeURIComponent(p.berkas || (String(p.denah).toLowerCase() + ".jpg")), alt: "Denah letak " + z, draggable: "false" });
+    var img = h("img", { alt: "Denah letak " + z, draggable: "false" });
     plat.appendChild(img);
     plat.appendChild(h("div", { class: "peta-pin", style: { left: (p.x * 100) + "%", top: (p.y * 100) + "%" } },
       h("span", { class: "peta-pin-ikon" }), h("span", { class: "peta-pin-label", text: z })));
@@ -248,6 +254,8 @@
       siap = false; atur();
     });
     img.addEventListener("error", function () { el.hidden = true; });
+    // Gambar bawaan dari folder denah/, gambar unggahan admin dari Drive (lalu disimpan di perangkat).
+    PC.gambarDenah(p.berkas || (String(p.denah).toLowerCase() + ".jpg")).then(function (u) { img.src = u; }).catch(function () { el.hidden = true; });
     chip3 = h("button", { type: "button", class: "peta-zoom", "aria-pressed": "false", title: "Putar dan miringkan denah", text: "3D", onclick: function () { eng.tiga(!v.tiga); } });
     el.appendChild(h("div", { class: "peta-judul" }, h("b", { text: "Lokasi tetap QR" }), h("span", { class: "peta-petunjuk", text: "Cubit untuk zoom" }), chip3));
     el.appendChild(kotak);
