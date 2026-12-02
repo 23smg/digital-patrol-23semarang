@@ -7,6 +7,7 @@
 importScripts("versi.js");
 const VERSI = "dp-v" + self.APP_VERSI;
 const FONT = "dp-font-v1";
+const DENAH = "dp-denah-v1";   // gambar denah unggahan admin (dibuat core.js); dipertahankan antar versi
 const SHELL = ["./", "index.html", "tenant.html", "core.js", "index.js", "denah3d.js", "tenant.js", "tema.js", "versi.js", "petugas.css", "logo-23.png", "config.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
@@ -18,7 +19,7 @@ self.addEventListener("install", function (e) {
 
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
-    return Promise.all(ks.filter(function (k) { return k !== VERSI && k !== FONT; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(ks.filter(function (k) { return k !== VERSI && k !== FONT && k !== DENAH; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
