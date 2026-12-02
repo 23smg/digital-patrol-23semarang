@@ -107,51 +107,6 @@
     });
   }
 
-  /* ------------------------------------------------- Gambar denah */
-  // Gambar denah biasa ada di folder denah/ situs. Gambar yang diunggah admin dari dashboard bernama u-<idFile>.<jpg|png|webp>:
-  // disimpan di Google Drive, diambil lewat API (aksi petaGambar), lalu disimpan di Cache Storage perangkat (tahan offline).
-  var DENAH_CACHE = "dp-denah-v1", POLA_UNGGAH = /^u-[A-Za-z0-9_-]{20,57}\.(jpg|png|webp)$/, urlDenah = {};
-  function kunciCacheDenah(berkas) { return "denah-unggah/" + berkas; }
-  function dataUrlKeBlob(du) {
-    var m = /^data:([^;,]+);base64,(.*)$/.exec(String(du || ""));
-    if (!m) throw new Error("Gambar denah tidak valid.");
-    var bin = atob(m[2]), u = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    return new Blob([u], { type: m[1] });
-  }
-  function simpanCacheDenah(berkas, blob) {
-    try {
-      if (!window.caches) return;
-      caches.open(DENAH_CACHE).then(function (c) { return c.put(kunciCacheDenah(berkas), new Response(blob, { headers: { "Content-Type": blob.type } })); }).catch(function () { /* abaikan */ });
-    } catch (e) { /* abaikan */ }
-  }
-  // Dipakai dashboard tepat setelah unggah, agar gambar langsung tampil tanpa mengunduh ulang.
-  function simpanGambarDenah(berkas, blob) {
-    urlDenah[berkas] = Promise.resolve(URL.createObjectURL(blob));
-    simpanCacheDenah(berkas, blob);
-  }
-  // Mengembalikan Promise berisi alamat gambar yang bisa langsung dipasang ke <img src>.
-  function gambarDenah(berkas) {
-    berkas = String(berkas || "");
-    if (!POLA_UNGGAH.test(berkas)) return Promise.resolve("denah/" + encodeURIComponent(berkas));
-    if (urlDenah[berkas]) return urlDenah[berkas];
-    var dariCache = window.caches
-      ? caches.open(DENAH_CACHE).then(function (c) { return c.match(kunciCacheDenah(berkas)); }).then(function (r) { return r ? r.blob() : null; }).catch(function () { return null; })
-      : Promise.resolve(null);
-    var p = dariCache.then(function (blob) {
-      if (blob) return blob;
-      return api("petaGambar", { berkas: berkas }, 45000).then(function (r) {
-        if (!r || r.status !== "SUCCESS" || !r.dataUrl) throw new Error((r && r.message) || "Gagal memuat gambar denah.");
-        var bl = dataUrlKeBlob(r.dataUrl);
-        simpanCacheDenah(berkas, bl);
-        return bl;
-      });
-    }).then(function (bl) { return URL.createObjectURL(bl); });
-    urlDenah[berkas] = p;
-    p.catch(function () { delete urlDenah[berkas]; });
-    return p;
-  }
-
   /* ------------------------------------------------- Jam sinkron server */
   var Jam = (function () {
     var ok = false, dasarServer = 0, dasarPerf = 0;
@@ -1302,7 +1257,6 @@
     namaHari: namaHari, toast: toast, tanya: tanya, Lokasi: Lokasi, teksGps: teksGps, pasangStempel: pasangStempel, lencanaPetugas: lencanaPetugas, aturanForm: aturanForm, pasangPengumuman: pasangPengumuman,
     Kamera: Kamera, FotoGrid: FotoGrid, Antrean: Antrean, pasangAntrean: pasangAntrean, Combobox: Combobox,
     formTutup: formTutup, Riwayat: Riwayat, ZonaJadwal: ZonaJadwal, Lembar: Lembar, Jaringan: Jaringan,
-    Checklist: Checklist, pasangPWA: pasangPWA, CFG: CFG, ikon: ikon, pasangLogo: pasangLogo, pasangTema: pasangTema,
-    gambarDenah: gambarDenah, simpanGambarDenah: simpanGambarDenah
+    Checklist: Checklist, pasangPWA: pasangPWA, CFG: CFG, ikon: ikon, pasangLogo: pasangLogo, pasangTema: pasangTema
   };
 })(window);
