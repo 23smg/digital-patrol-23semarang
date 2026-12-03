@@ -671,3 +671,31 @@ input:checked + .ubin { background: linear-gradient(135deg, var(--aksen-tua), va
 
 /* Pengumuman dari admin */
 .pengumuman { margin: 0 0 10px; padding: 10px 14px; border: 1px solid #E6D9A8; border-radius: 12px; background: #FFF8E1; color: #5B4A0F; font-size: 13.5px; font-weight: 600; line-height: 1.4; }
+
+/* =====================================================================
+   Perapian tampilan form petugas (hanya tampilan, fungsi tidak berubah)
+   - Kepala halaman: jam dan pil GPS sejajar di atas; tanggal satu baris sendiri;
+     chip lokasi dan nama petugas sama tinggi, rapi, dan membungkus ke bawah bila sempit.
+   - Pilihan shift/lantai: kolom sama lebar, lebih mudah diketuk, tanpa ruang kosong di bawah.
+   - Catatan: kartu tersendiri, terpisah dari checklist.
+   ===================================================================== */
+.stempel { align-items: flex-start; gap: 12px; }
+.st-kiri { flex: 1 1 auto; min-width: 0; }
+.st-gps { flex: none; align-self: flex-start; margin-top: 1px; padding: 0 10px; min-height: 26px; font-size: 11.5px; white-space: nowrap; }
+.st-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 3px; }
+.st-tgl { flex: 0 0 100%; margin: 0 0 2px; line-height: 1.25; }
+.st-meta .st-lokasi-badge,
+.st-meta .st-petugas-badge { margin: 0; box-sizing: border-box; min-height: 28px; display: inline-flex; align-items: center; font-size: 12.5px; line-height: 1.2; max-width: 100%; }
+.st-meta .st-lokasi-badge { padding: 0 10px; border-radius: 999px; }
+.st-meta .st-petugas-badge { padding: 0 4px 0 12px; }
+.st-meta .st-petugas-badge.polos { padding-right: 12px; }
+.st-meta .pb-nama { max-width: 52vw; }
+
+#b-nama .medan { margin: 0; }
+#b-nama .medan:not([hidden]) ~ .medan:not([hidden]) { margin-top: 10px; }
+#shift-grup, #lantai-grup { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+#lantai-grup { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+#shift-grup .lantai-btn, #lantai-grup .lantai-btn { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 0 8px; justify-content: center; text-align: center; }
+
+#b-cl:has(#checklist[hidden]) { display: none; }
+#b-catatan textarea { display: block; width: 100%; min-height: 78px; resize: none; }
