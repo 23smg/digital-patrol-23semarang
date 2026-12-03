@@ -23,6 +23,13 @@
     return "Terakhir " + (tgl === hari ? jam : tgl + " " + jam) + (x.oleh ? " oleh " + x.oleh : "");
   }
 
+  // "09.17" bila hari ini, selain itu "02/12 09.17". Dipakai pada keterangan lantai tanpa petugas.
+  function waktuSingkat(t) {
+    var tgl = String(t).slice(0, 10), jam = String(t).slice(11, 16).replace(":", ".");
+    var hari = DB.data && DB.data.hariIni ? DB.data.hariIni : "";
+    return tgl === hari ? jam : tgl.slice(8, 10) + "/" + tgl.slice(5, 7) + " " + jam;
+  }
+
   // Sisa waktu sesi disegarkan memakai jam lokal sejak data dimuat.
   function berlalu(w) { w = w || (DB.data && DB.data.waktu); return w ? Math.floor((Date.now() - w) / 60000) : 0; }
   function sisaKini(L, w) { return Math.max(0, L.sisaMenit - berlalu(w)); }
@@ -67,7 +74,7 @@
     daftar.forEach(function (x) { n[x.s]++; });
 
     w.appendChild(h("div", { class: "pengantar" }, h("b", { text: "Cara baca: " }),
-      "tiap zona dipatroli sekali per sesi (" + jamRonde + " jam). Hijau sudah, kuning belum, merah segera."));
+      "tiap zona dipatroli sekali per sesi (" + jamRonde + " jam). Hijau sudah, kuning belum, merah segera, abu-abu = lantai belum ada petugas bertugas."));
 
     var sel = function (angka, ket, kls) {
       return h("div", { class: kls || "" }, h("div", { class: "angka" }, angka), h("div", { class: "ket", text: ket }));
@@ -118,16 +125,29 @@
       w.appendChild(h("div", { class: "panel" }, kepala, h("div", { class: "panel-isi" }, info, bar, grid)));
     });
 
-    // Lantai yang tidak ada petugas bertugas: ringkas saja.
-    var tanpa = {};
-    daftar.forEach(function (x) { if (x.s === "tanpa") tanpa[x.z.lantai] = (tanpa[x.z.lantai] || 0) + 1; });
-    var kunciTanpa = Object.keys(tanpa).sort(function (a, b) { return a.localeCompare(b, "id", { numeric: true }); });
-    if (kunciTanpa.length) {
-      w.appendChild(h("div", { class: "panel" },
-        h("div", { class: "panel-kepala" }, h("h2", { text: "Lantai tanpa petugas bertugas" }), h("span", { class: "oleh", text: kunciTanpa.length + " lantai" })),
-        h("div", { class: "panel-isi" },
-          h("div", { class: "chip-wadah" }, kunciTanpa.map(function (f) { return h("span", { class: "lencana l-abu", text: f + " · " + tanpa[f] + " zona" }); })))));
-    }
+    // Lantai yang belum ada petugas bertugas tetap ditampilkan lengkap dengan zonanya, diberi penanda "Tanpa petugas"
+    // dan warna abu-abu (panel garis putus-putus). Mode "Hanya yang belum" menyembunyikannya karena zonanya bukan "belum".
+    var tanpaPer = {};
+    daftar.forEach(function (x) { if (x.s === "tanpa") (tanpaPer[x.z.lantai] = tanpaPer[x.z.lantai] || []).push(x); });
+    var kunciTanpa = Object.keys(tanpaPer).sort(function (a, b) { return a.localeCompare(b, "id", { numeric: true }); });
+    if (!S.hanyaMasalah) kunciTanpa.forEach(function (f) {
+      var zl = tanpaPer[f].slice().sort(function (a, b) { return a.z.zona.localeCompare(b.z.zona, "id", { numeric: true }); });
+      // Patroli terakhir di lantai ini (dari laporan terbaru mana pun), agar jelas lantainya tetap dipantau atau tidak.
+      var terbaru = null;
+      zl.forEach(function (x) { if (x.z.terakhir && (!terbaru || x.z.terakhir > terbaru.terakhir)) terbaru = x.z; });
+      var kepala = h("div", { class: "panel-kepala" },
+        h("h2", null, "Lantai " + (f || "tanpa nama") + " ", h("span", { class: "lencana l-abu", text: "Tanpa petugas" })),
+        h("span", { class: "oleh", text: zl.length + " zona" }));
+      var info = h("div", { class: "lantai-info" },
+        h("span", { text: "Belum ada petugas bertugas di lantai ini" }),
+        h("span", { text: terbaru ? "Patroli terakhir: " + waktuSingkat(terbaru.terakhir) + (terbaru.oleh ? " oleh " + terbaru.oleh : "") : "Belum ada patroli" }));
+      var grid = h("div", { class: "zona-grid zona-ringkas" });
+      zl.forEach(function (x) {
+        grid.appendChild(h("div", { class: "zona-chip s-tanpa", tabindex: "0",
+          title: x.z.zona + " - " + LABEL.tanpa + "\n" + teksTerakhir(x.z) + "\nHari ini: " + x.z.hariIni + " kali", text: x.z.zona }));
+      });
+      w.appendChild(h("div", { class: "panel panel-tanpa" }, kepala, h("div", { class: "panel-isi" }, info, grid)));
+    });
   }
 
   function tampil(wadah) {

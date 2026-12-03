@@ -864,3 +864,9 @@ th { color: #4B6560; }
 .grid-aturan { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
 @media (max-width: 640px) { .grid-aturan { grid-template-columns: 1fr; } }
 .aksi-baris { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* Cakupan zona: lantai yang belum ada petugas bertugas tetap tampil, dibedakan dengan garis putus-putus dan warna abu-abu. */
+.panel.panel-tanpa { border-style: dashed; }
+.panel.panel-tanpa .panel-kepala h2 { color: var(--abu); }
+.panel.panel-tanpa .panel-kepala h2 .lencana { margin-left: 6px; vertical-align: middle; text-transform: none; letter-spacing: 0; }
+.panel.panel-tanpa .zona-chip.s-tanpa { background: #F6F7F9; }
