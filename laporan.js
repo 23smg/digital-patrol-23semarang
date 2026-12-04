@@ -673,29 +673,53 @@
   });
 
   /* ---------------------------------------------------------- ekspor */
-  // Berkas Excel (.xlsx) sungguhan: kolom langsung terpisah, lebar pas, judul tebal, filter aktif.
-  // Hanya kolom yang berguna dibaca admin; kode teknis (ID, akurasi, waktu foto) tidak ikut.
+  // Berkas Excel (.xlsx) sungguhan: kolom langsung terpisah, lebar dipaskan ke isi, judul tebal, filter aktif.
+  // Waktu jadi tanggal-jam Excel sungguhan, koordinat jadi angka, link foto (Google Drive) tidak ikut: diganti jumlah foto.
+  // Kolom yang kosong semua (mis. Perhatian) tidak ditampilkan. Kode teknis (ID, akurasi, waktu foto) tidak ikut.
+  var PEMISAH_CATATAN = " | Catatan: ";
+
+  // Catatan patroli tersimpan sebagai "<temuan> | Catatan: <catatan>"; "Semua item sesuai" bukan temuan.
+  function pisahCatatan(x) {
+    var t = String(x.catatan || ""), i = t.indexOf(PEMISAH_CATATAN);
+    var depan = (i >= 0 ? t.slice(0, i) : t).trim(), belakang = i >= 0 ? t.slice(i + PEMISAH_CATATAN.length).trim() : "";
+    if (/^semua item sesuai$/i.test(depan)) depan = "";
+    else if (!isTemuan(x) && i < 0) { belakang = depan; depan = ""; }   // bukan temuan dan bukan daftar item: ini catatan biasa
+    return { temuan: depan, catatan: belakang };
+  }
+
   function ekspor(baris0) {
+    var patroli = S.tab === "patroli";
     var baris = baris0.map(function (x) {
       var t = S.tindak[x.id] || {};
       var penting = flags(x.flag).filter(function (f) { return FLAG_PENTING[f]; }).map(function (f) { return LABEL_FLAG[f] || f; }).join("; ");
+      var p = patroli ? pisahCatatan(x) : null;
       return Object.assign({}, x, {
         tlStatus: isTemuan(x) && x.id ? STATUS_LABEL[statusTL(x)] : "", tlCatatan: t.catatan || "",
-        fotoTeks: fotoList(x.foto).map(function (f) { return "https://drive.google.com/file/d/" + f.id + "/view"; }).join("\n"), perhatian: penting,
-        temuanTeks: x.tingkat && x.tingkat !== "-" && isTemuan(x) ? x.tingkat : ""
+        jmlFoto: fotoList(x.foto).length || "", perhatian: penting,
+        temuanTeks: x.tingkat && x.tingkat !== "-" && isTemuan(x) ? x.tingkat : "",
+        temuanIsi: patroli ? p.temuan : x.ringkasan, catatanIsi: patroli ? p.catatan : x.catatan
       });
     });
-    var kolom = S.tab === "patroli"
-      ? [["Waktu", "ts", 19], ["Petugas", "nama", 26], ["Zona", "zona", 14], ["Kondisi", "kondisi", 12], ["Tingkat", "temuanTeks", 11],
-        ["Temuan", "catatan", 40], ["Tindak lanjut", "tlStatus", 14], ["Catatan tindak lanjut", "tlCatatan", 30],
-        ["Perhatian", "perhatian", 24], ["Latitude", "lat", 12], ["Longitude", "lng", 12], ["Foto", "fotoTeks", 46]]
-      : [["Waktu", "ts", 19], ["Kategori", "kategori", 11], ["Tenant", "tenant", 28], ["Petugas", "petugas", 26], ["Hasil", "hasil", 12],
-        ["Tingkat", "temuanTeks", 11], ["Temuan", "ringkasan", 40], ["Catatan", "catatan", 30], ["Tindak lanjut", "tlStatus", 14],
-        ["Catatan tindak lanjut", "tlCatatan", 30], ["Perhatian", "perhatian", 24], ["Latitude", "lat", 12], ["Longitude", "lng", 12], ["Foto", "fotoTeks", 46]];
-    var blob = Xlsx.buat(S.tab === "patroli" ? "Patroli" : "Tenant",
-      kolom.map(function (k) { return { j: k[0], w: k[2] }; }),
-      baris.map(function (x) { return kolom.map(function (k) { return x[k[1]]; }); }));
-    var a = h("a", { href: URL.createObjectURL(blob), download: (S.tab === "patroli" ? "laporan-patroli_" : "laporan-tenant_") + S.dari + "_" + S.sampai + ".xlsx" });
+    var sorot = function (v) { return /ada temuan/i.test(v); };
+    var kolom = patroli
+      ? [{ j: "Waktu", k: "ts", t: "tgl" }, { j: "Petugas", k: "nama" }, { j: "Zona", k: "zona" },
+         { j: "Kondisi", k: "kondisi", tengah: true, sorot: sorot }, { j: "Tingkat", k: "temuanTeks", tengah: true, opsi: true },
+         { j: "Temuan", k: "temuanIsi", wrap: true, maks: 36, opsi: true }, { j: "Catatan", k: "catatanIsi", wrap: true, maks: 48, opsi: true },
+         { j: "Tindak lanjut", k: "tlStatus", tengah: true, opsi: true }, { j: "Catatan tindak lanjut", k: "tlCatatan", wrap: true, maks: 40, opsi: true },
+         { j: "Perhatian", k: "perhatian", wrap: true, maks: 36, opsi: true },
+         { j: "Latitude", k: "lat", t: "koord" }, { j: "Longitude", k: "lng", t: "koord" }, { j: "Jumlah foto", k: "jmlFoto", t: "bil" }]
+      : [{ j: "Waktu", k: "ts", t: "tgl" }, { j: "Kategori", k: "kategori", tengah: true }, { j: "Tenant", k: "tenant" }, { j: "Petugas", k: "petugas" },
+         { j: "Hasil", k: "hasil", tengah: true, sorot: sorot }, { j: "Tingkat", k: "temuanTeks", tengah: true, opsi: true },
+         { j: "Temuan", k: "temuanIsi", wrap: true, maks: 36, opsi: true }, { j: "Catatan", k: "catatanIsi", wrap: true, maks: 48, opsi: true },
+         { j: "Tindak lanjut", k: "tlStatus", tengah: true, opsi: true }, { j: "Catatan tindak lanjut", k: "tlCatatan", wrap: true, maks: 40, opsi: true },
+         { j: "Perhatian", k: "perhatian", wrap: true, maks: 36, opsi: true },
+         { j: "Latitude", k: "lat", t: "koord" }, { j: "Longitude", k: "lng", t: "koord" }, { j: "Jumlah foto", k: "jmlFoto", t: "bil" }];
+    // Kolom opsional yang kosong di semua baris dibuang agar tabel ringkas.
+    kolom = kolom.filter(function (c) { return !c.opsi || baris.some(function (x) { return x[c.k] !== "" && x[c.k] !== null && x[c.k] !== undefined; }); });
+    var blob = Xlsx.buat(patroli ? "Patroli" : "Tenant",
+      kolom,
+      baris.map(function (x) { return kolom.map(function (c) { return x[c.k]; }); }));
+    var a = h("a", { href: URL.createObjectURL(blob), download: (patroli ? "laporan-patroli_" : "laporan-tenant_") + S.dari + "_" + S.sampai + ".xlsx" });
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
   }

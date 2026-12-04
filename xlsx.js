@@ -1,7 +1,10 @@
 /* xlsx.js - membuat berkas Excel (.xlsx) sungguhan di peramban tanpa pustaka luar.
    Dipakai untuk ekspor laporan: kolom lebar pas, judul tebal berwarna, baris judul dibekukan, ada filter.
    Window.Xlsx.buat(namaSheet, kolom, baris) -> Blob.
-   kolom: [{ j: "Judul", w: lebarKarakter, n: true bila angka }]; baris: array berisi array nilai. */
+   kolom: [{ j: "Judul", w: lebarKarakter (kosong = pas otomatis dari isi), n: true bila angka,
+            t: "teks" | "tgl" (teks dd/MM/yyyy HH:mm:ss -> tanggal-jam Excel sungguhan) | "koord" (angka 6 desimal) | "bil" (bilangan bulat),
+            wrap: true bila teks panjang boleh turun baris, tengah: true bila rata tengah, maks: lebar maksimal otomatis,
+            sorot: fungsi(nilai) -> true untuk diberi warna merah muda }]; baris: array berisi array nilai. */
 (function (w) {
   "use strict";
 
@@ -64,13 +67,43 @@
 
   function namaSheet(n) { return String(n || "Data").replace(/[\[\]:*?\/\\]/g, " ").slice(0, 31) || "Data"; }
 
+  // Perkiraan lebar teks dalam satuan lebar kolom Excel (huruf besar lebih lebar, spasi lebih sempit).
+  function bobot(t) {
+    var w = 0;
+    for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); w += (c >= 65 && c <= 90) ? 1.25 : (c === 32 ? 0.7 : 1); }
+    return w;
+  }
+
+  // "04/12/2026 06:57:19" -> nomor seri tanggal Excel (waktu apa adanya, tanpa konversi zona). Gagal -> null.
+  function serialTanggal(t) {
+    var m = /^(\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(String(t).trim());
+    if (!m) return null;
+    return Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) / 86400000 + 25569;
+  }
+
+  // Lebar kolom: tetap bila k.w diisi, selain itu dipaskan ke isi (tidak lebih sempit dari judul + tombol filter).
+  function lebarKolom(k, baris, i) {
+    if (k.w) return k.w;
+    var t = k.t || "teks", judul = bobot(String(k.j)) * 1.15 + 4;
+    if (t === "tgl") return Math.max(19.5, judul);
+    if (t === "koord") return Math.max(12.5, judul);
+    var maks = k.maks || 60, lebar = 0;
+    baris.forEach(function (b) {
+      var v = b[i];
+      if (v === null || v === undefined || v === "") return;
+      String(v).split("\n").forEach(function (ln) { lebar = Math.max(lebar, bobot(ln)); });
+    });
+    return Math.round(Math.min(maks, Math.max(judul, lebar + 2)) * 10) / 10;
+  }
+
   function buat(nama, kolom, baris) {
     var xml = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
       '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+      '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>',
       '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>',
       '<sheetFormatPr defaultRowHeight="16"/>', "<cols>"];
     kolom.forEach(function (k, i) {
-      xml.push('<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (k.w || 16) + '" customWidth="1"/>');
+      xml.push('<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + lebarKolom(k, baris, i) + '" customWidth="1"/>');
     });
     xml.push("</cols><sheetData>");
     xml.push('<row r="1" ht="24" customHeight="1">');
@@ -82,34 +115,48 @@
       kolom.forEach(function (k, i) {
         var v = b[i], ref = huruf(i) + no;
         if (v === null || v === undefined || v === "") return;
-        if (k.n && isFinite(Number(v))) xml.push('<c r="' + ref + '" s="3"><v>' + Number(v) + "</v></c>");
-        else xml.push('<c r="' + ref + '" s="2" t="inlineStr"><is><t xml:space="preserve">' + esc(v) + "</t></is></c>");
+        var tp = k.t || "teks", sr;
+        if (tp === "tgl" && (sr = serialTanggal(v)) !== null) { xml.push('<c r="' + ref + '" s="6"><v>' + sr + "</v></c>"); return; }
+        if (tp === "koord" && isFinite(Number(v))) { xml.push('<c r="' + ref + '" s="7"><v>' + Number(v) + "</v></c>"); return; }
+        if (tp === "bil" && isFinite(Number(v))) { xml.push('<c r="' + ref + '" s="8"><v>' + Number(v) + "</v></c>"); return; }
+        if (k.n && isFinite(Number(v))) { xml.push('<c r="' + ref + '" s="3"><v>' + Number(v) + "</v></c>"); return; }
+        var gaya = k.wrap ? 2 : (k.sorot && k.sorot(v) ? 9 : (k.tengah ? 5 : 4));
+        xml.push('<c r="' + ref + '" s="' + gaya + '" t="inlineStr"><is><t xml:space="preserve">' + esc(v) + "</t></is></c>");
       });
       xml.push("</row>");
     });
     xml.push("</sheetData>");
     if (baris.length) xml.push('<autoFilter ref="A1:' + huruf(kolom.length - 1) + (baris.length + 1) + '"/>');
-    xml.push('<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="landscape"/></worksheet>');
+    xml.push('<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>');
 
     var nm = esc(namaSheet(nama));
     var gaya = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-      '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>' +
-      '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
-      '<fill><patternFill patternType="solid"><fgColor rgb="FF0E6B5C"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+      '<numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy\\ hh:mm:ss"/><numFmt numFmtId="165" formatCode="0.000000"/></numFmts>' +
+      '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+      '<font><b/><sz val="11"/><color rgb="FF9B1C31"/><name val="Calibri"/></font></fonts>' +
+      '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FF0E6B5C"/><bgColor indexed="64"/></patternFill></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFFDECEF"/><bgColor indexed="64"/></patternFill></fill></fills>' +
       '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' +
       '<border><left/><right/><top/><bottom style="thin"><color rgb="FFD5E1DD"/></bottom><diagonal/></border></borders>' +
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-      '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
       '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
       '<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
-      '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="right"/></xf></cellXfs>' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="right"/></xf>' +
+      '<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>' +
+      '<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="center"/></xf>' +
+      '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="left"/></xf>' +
+      '<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="right"/></xf>' +
+      '<xf numFmtId="1" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="center"/></xf>' +
+      '<xf numFmtId="49" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="center"/></xf></cellXfs>' +
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
     return zip([
       { n: "[Content_Types].xml", d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
       { n: "_rels/.rels", d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
-      { n: "xl/workbook.xml", d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + nm + '" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+      { n: "xl/workbook.xml", d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + nm + '" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">&apos;' + nm.replace(/&apos;/g, "") + '&apos;!$1:$1</definedName></definedNames></workbook>' },
       { n: "xl/_rels/workbook.xml.rels", d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
       { n: "xl/styles.xml", d: gaya },
       { n: "xl/worksheets/sheet1.xml", d: xml.join("") }
