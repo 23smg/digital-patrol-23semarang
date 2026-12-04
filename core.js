@@ -793,9 +793,25 @@
 
   var JENIS_LABEL = { PATROLI: "Patroli", BUKA: "Buka tenant", TUTUP: "Tutup tenant" };
 
+  // Menu "Di zona ini" pada panel Riwayat: siapa saja yang patroli di sebuah zona (24 jam terakhir, dari server).
+  // Diisi halaman patroli lewat PC.aturSumberZona(fungsi yang mengembalikan {zona, daftar}); halaman tenant tidak
+  // mengisinya, jadi di sana panel Riwayat tampil seperti biasa tanpa menu tambahan.
+  var sumberZona = null;
+  function aturSumberZona(fn) { sumberZona = typeof fn === "function" ? fn : null; }
+
+  function teksLalu(ms) {
+    var m = Math.max(0, Math.round((Jam.kini().getTime() - ms) / 60000));
+    if (m < 1) return "baru saja";
+    if (m < 60) return m + " mnt lalu";
+    var j = Math.floor(m / 60), sisa = m % 60;
+    return j + " j" + (sisa ? " " + sisa + " m" : "") + " lalu";
+  }
+
   // Panel "Riwayat saya": laporan hari ini dari HP ini, digabung dengan antrean kirim.
   function bukaRiwayat(kirimLagi) {
-    var isi = h("div", { class: "riwayat" });
+    var bagianSaya = h("div", { class: "riwayat-saya" });
+    var bagianZona = h("div", { class: "riwayat-zona", hidden: true });
+    var isi = h("div", { class: "riwayat" }, bagianSaya);
     var tombolKirim = h("button", { type: "button", class: "btn btn-utama", text: "Kirim sekarang", hidden: true,
       onclick: function () { tombolKirim.disabled = true; kirimLagi().then(function () { tombolKirim.disabled = false; gambar(); }); } });
     var aksi = h("div", { class: "lembar-aksi" }, tombolKirim);
@@ -820,14 +836,14 @@
         });
         baris.sort(function (a, b) { return b.t - a.t; });
 
-        kosongkan(isi);
+        kosongkan(bagianSaya);
         var n = { terkirim: 0, menunggu: 0, ditolak: 0 };
         baris.forEach(function (b) { n[b.st]++; });
         lb.sub(baris.length
           ? n.terkirim + " terkirim" + (n.menunggu ? " · " + n.menunggu + " menunggu" : "") + (n.ditolak ? " · " + n.ditolak + " ditolak" : "")
           : "Laporan hari ini dari HP ini");
         tombolKirim.hidden = !n.menunggu;
-        if (!baris.length) { isi.appendChild(h("p", { class: "riwayat-kosong", text: "Belum ada laporan hari ini." })); return; }
+        if (!baris.length) { bagianSaya.appendChild(h("p", { class: "riwayat-kosong", text: "Belum ada laporan hari ini." })); return; }
 
         var ul = h("ul", { class: "riwayat-daftar" });
         baris.forEach(function (b) {
@@ -841,9 +857,70 @@
               b.ket ? h("small", { class: "r-ket", text: b.ket }) : null),
             h("span", { class: "r-status s-" + b.st, text: { terkirim: "Terkirim", menunggu: "Menunggu", ditolak: "Ditolak" }[b.st] })));
         });
-        isi.appendChild(ul);
-        isi.appendChild(h("p", { class: "riwayat-catatan", text: "Riwayat hanya tersimpan di HP ini selama 3 hari." }));
+        bagianSaya.appendChild(ul);
+        bagianSaya.appendChild(h("p", { class: "riwayat-catatan", text: "Riwayat hanya tersimpan di HP ini selama 3 hari." }));
       });
+    }
+
+    // Menu tambahan "Di zona ini" (hanya di halaman patroli).
+    if (sumberZona) {
+      var tabSaya = h("button", { type: "button", role: "tab", class: "riwayat-tab-btn", "aria-selected": "true", text: "Laporan saya" });
+      var tabZona = h("button", { type: "button", role: "tab", class: "riwayat-tab-btn", "aria-selected": "false", text: "Di zona ini" });
+      isi.insertBefore(h("div", { class: "riwayat-tab", role: "tablist" }, tabSaya, tabZona), bagianSaya);
+      isi.appendChild(bagianZona);
+      var zonaPilih = "", nomorMuat = 0;
+
+      var muatZona = function () {
+        var sumber = sumberZona() || {};
+        if (!zonaPilih) zonaPilih = sumber.zona || "";
+        kosongkan(bagianZona);
+        var pilih = h("select", { class: "input", "aria-label": "Pilih zona" }, h("option", { value: "", text: "Pilih zona" }));
+        (sumber.daftar || []).forEach(function (z) { pilih.appendChild(h("option", { value: z, text: z })); });
+        pilih.value = zonaPilih;
+        if (pilih.value !== zonaPilih) zonaPilih = "";
+        pilih.addEventListener("change", function () { zonaPilih = pilih.value; muatZona(); });
+        var hasil = h("div", { class: "riwayat-zona-isi" });
+        bagianZona.appendChild(pilih);
+        bagianZona.appendChild(hasil);
+        var pesan = function (t) { kosongkan(hasil); hasil.appendChild(h("p", { class: "riwayat-kosong", text: t })); };
+        if (!zonaPilih) { lb.sub("Pilih zona"); pesan("Scan QR zona atau pilih zona di atas untuk melihat siapa saja yang patroli di sana."); return; }
+        lb.sub(zonaPilih);
+        pesan("Memuat...");
+        var nomor = ++nomorMuat;
+        api("riwayatZona", { zona: zonaPilih }, 15000).then(function (r) {
+          if (nomor !== nomorMuat) return;
+          if (!r || r.status !== "SUCCESS") { pesan((r && r.message) || "Gagal memuat riwayat zona."); return; }
+          var daftar = r.daftar || [];
+          if (!daftar.length) { lb.sub(zonaPilih + " · " + (r.jam || 24) + " jam terakhir"); pesan("Belum ada patroli di zona ini dalam " + (r.jam || 24) + " jam terakhir."); return; }
+          var per = {}; daftar.forEach(function (d) { per[d.nama] = (per[d.nama] || 0) + 1; });
+          lb.sub(zonaPilih + " · " + Object.keys(per).length + " petugas · " + daftar.length + " patroli (" + (r.jam || 24) + " jam)");
+          var hariIni = fmtWIB(Jam.kini()).tgl, kemarin = fmtWIB(new Date(Jam.kini().getTime() - 86400000)).tgl;
+          kosongkan(hasil);
+          var ul = h("ul", { class: "riwayat-daftar" });
+          daftar.forEach(function (d) {
+            var w = fmtWIB(new Date(d.ms));
+            var hari = w.tgl === hariIni ? "" : (w.tgl === kemarin ? "Kemarin " : w.tgl.slice(0, 5) + " ");
+            ul.appendChild(h("li", { class: "riwayat-item" },
+              h("span", { class: "r-jam", text: w.jam.slice(0, 5) }),
+              h("div", { class: "r-isi" }, h("strong", { text: d.nama || "-" }), h("small", { text: hari + teksLalu(d.ms) }))));
+          });
+          hasil.appendChild(ul);
+          hasil.appendChild(h("p", { class: "riwayat-catatan", text: "Daftar petugas yang melapor di zona ini, 24 jam terakhir." }));
+        }).catch(function (e) {
+          if (nomor !== nomorMuat) return;
+          pesan(e && e.jaringan ? "Tidak ada koneksi. Daftar ini butuh internet." : "Gagal memuat riwayat zona.");
+        });
+      };
+
+      var pilihTab = function (zonaTab) {
+        tabSaya.setAttribute("aria-selected", String(!zonaTab));
+        tabZona.setAttribute("aria-selected", String(zonaTab));
+        bagianSaya.hidden = zonaTab; bagianZona.hidden = !zonaTab;
+        aksi.hidden = zonaTab;
+        if (zonaTab) muatZona(); else gambar();
+      };
+      tabSaya.addEventListener("click", function () { pilihTab(false); });
+      tabZona.addEventListener("click", function () { pilihTab(true); });
     }
     gambar();
   }
@@ -1256,7 +1333,7 @@
     h: h, kosongkan: kosongkan, buatId: buatId, api: api, Jam: Jam, sinkronJam: sinkronJam, fmtWIB: fmtWIB,
     namaHari: namaHari, toast: toast, tanya: tanya, Lokasi: Lokasi, teksGps: teksGps, pasangStempel: pasangStempel, lencanaPetugas: lencanaPetugas, aturanForm: aturanForm, pasangPengumuman: pasangPengumuman,
     Kamera: Kamera, FotoGrid: FotoGrid, Antrean: Antrean, pasangAntrean: pasangAntrean, Combobox: Combobox,
-    formTutup: formTutup, Riwayat: Riwayat, ZonaJadwal: ZonaJadwal, Lembar: Lembar, Jaringan: Jaringan,
+    formTutup: formTutup, aturSumberZona: aturSumberZona, Riwayat: Riwayat, ZonaJadwal: ZonaJadwal, Lembar: Lembar, Jaringan: Jaringan,
     Checklist: Checklist, pasangPWA: pasangPWA, CFG: CFG, ikon: ikon, pasangLogo: pasangLogo, pasangTema: pasangTema
   };
 })(window);

@@ -146,13 +146,16 @@
       elBadge.className = "st-lokasi-badge";
       stMeta.appendChild(elBadge);
     }
-    elBadge.textContent = "📍 " + zona + (zonaQR ? "" : " (manual)");
+    elBadge.textContent = zona + (zonaQR ? "" : " (manual)");   // ikon pin digambar lewat CSS (.st-lokasi-badge::before)
   }
 
   /* ---------- Daftar zona terjadwal ---------- */
   // Saran zona berikutnya: yang terlambat atau belum dipatroli hari ini.
   // Zona yang ditampilkan: bila petugas punya lantai tugas dan shift berjalan, hanya zona lantainya (yang belum dipatroli ronde ini di atas).
   function lantaiZonaJs(z) { var m = String(z || "").trim().match(/^([A-Za-z0-9]{1,4})\s*[-\u2013]/); return m ? m[1].toUpperCase() : ""; }
+  // Menu "Di zona ini" pada panel Riwayat: zona yang sedang dipakai dan daftar zona untuk dipilih.
+  PC.aturSumberZona(function () { return { zona: zona, daftar: master && master.daftarZona ? master.daftarZona : [] }; });
+
   function zonaTampil() {
     var semua = master ? master.daftarZona : [];
     var lt = lantaiDipilih || (kunci && kunci.lantai) || "";

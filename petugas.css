@@ -699,3 +699,26 @@ input:checked + .ubin { background: linear-gradient(135deg, var(--aksen-tua), va
 
 #b-cl:has(#checklist[hidden]) { display: none; }
 #b-catatan textarea { display: block; width: 100%; min-height: 78px; resize: none; }
+
+/* Chip lokasi di kepala: ikon pin garis yang rapi (mengikuti warna teks) menggantikan simbol emoji. */
+.st-meta .st-lokasi-badge { gap: 5px; }
+.st-meta .st-lokasi-badge::before { content: ""; flex: none; width: 13px; height: 13px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21.5s-7-6.1-7-11.5a7 7 0 0 1 14 0c0 5.4-7 11.5-7 11.5z'/%3E%3Ccircle cx='12' cy='10' r='2.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21.5s-7-6.1-7-11.5a7 7 0 0 1 14 0c0 5.4-7 11.5-7 11.5z'/%3E%3Ccircle cx='12' cy='10' r='2.6'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+/* Pil GPS: batang sinyal (sebelumnya kosong sehingga pil tampak miring ke kanan). Terisi mengikuti data-level 1-3. */
+.st-gps .st-bar { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
+.st-gps .st-bar i { display: block; width: 3px; border-radius: 1px; background: currentColor; opacity: .3; }
+.st-gps .st-bar i:nth-child(1) { height: 4px; }
+.st-gps .st-bar i:nth-child(2) { height: 7px; }
+.st-gps .st-bar i:nth-child(3) { height: 11px; }
+.st-gps[data-level="1"] .st-bar i:nth-child(-n+1),
+.st-gps[data-level="2"] .st-bar i:nth-child(-n+2),
+.st-gps[data-level="3"] .st-bar i { opacity: 1; }
+
+/* Panel Riwayat: menu tambahan "Laporan saya" / "Di zona ini" (hanya di halaman patroli). */
+.riwayat-tab { display: flex; gap: 6px; margin: 0 0 12px; padding: 3px; border: 1px solid var(--garis); border-radius: 999px; background: var(--kartu-2, var(--kartu)); }
+.riwayat-tab-btn { flex: 1 1 0; min-height: 36px; border: 0; border-radius: 999px; background: transparent; color: var(--teks-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.riwayat-tab-btn[aria-selected="true"] { background: var(--hijau); color: #fff; }
+.riwayat-zona > select.input { width: 100%; margin: 0 0 4px; }
+.riwayat-zona .riwayat-daftar { margin-top: 4px; }
