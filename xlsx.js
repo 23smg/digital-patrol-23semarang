@@ -2,7 +2,7 @@
    Dipakai untuk ekspor laporan: kolom lebar pas, judul tebal berwarna, baris judul dibekukan, ada filter.
    Window.Xlsx.buat(namaSheet, kolom, baris) -> Blob.
    kolom: [{ j: "Judul", w: lebarKarakter (kosong = pas otomatis dari isi), n: true bila angka,
-            t: "teks" | "tgl" (teks dd/MM/yyyy HH:mm:ss -> tanggal-jam Excel sungguhan) | "koord" (angka 6 desimal) | "bil" (bilangan bulat),
+            t: "teks" | "tgl" (teks dd/MM/yyyy HH:mm:ss -> tanggal-jam Excel) | "hari" (dd/MM/yyyy -> tanggal) | "koord" (angka 6 desimal) | "bil" (bilangan bulat) | "persen" (0-1 -> 0%),
             wrap: true bila teks panjang boleh turun baris, tengah: true bila rata tengah, maks: lebar maksimal otomatis,
             sorot: fungsi(nilai) -> true untuk diberi warna merah muda }]; baris: array berisi array nilai. */
 (function (w) {
@@ -86,6 +86,8 @@
     if (k.w) return k.w;
     var t = k.t || "teks", judul = bobot(String(k.j)) * 1.15 + 4;
     if (t === "tgl") return Math.max(19.5, judul);
+    if (t === "hari") return Math.max(12.5, judul);
+    if (t === "persen") return Math.max(10, judul);
     if (t === "koord") return Math.max(12.5, judul);
     var maks = k.maks || 60, lebar = 0;
     baris.forEach(function (b) {
@@ -117,6 +119,8 @@
         if (v === null || v === undefined || v === "") return;
         var tp = k.t || "teks", sr;
         if (tp === "tgl" && (sr = serialTanggal(v)) !== null) { xml.push('<c r="' + ref + '" s="6"><v>' + sr + "</v></c>"); return; }
+        if (tp === "hari" && (sr = serialTanggal(v)) !== null) { xml.push('<c r="' + ref + '" s="10"><v>' + Math.floor(sr) + "</v></c>"); return; }
+        if (tp === "persen" && isFinite(Number(v))) { xml.push('<c r="' + ref + '" s="11"><v>' + Number(v) + "</v></c>"); return; }
         if (tp === "koord" && isFinite(Number(v))) { xml.push('<c r="' + ref + '" s="7"><v>' + Number(v) + "</v></c>"); return; }
         if (tp === "bil" && isFinite(Number(v))) { xml.push('<c r="' + ref + '" s="8"><v>' + Number(v) + "</v></c>"); return; }
         if (k.n && isFinite(Number(v))) { xml.push('<c r="' + ref + '" s="3"><v>' + Number(v) + "</v></c>"); return; }
@@ -132,7 +136,7 @@
     var nm = esc(namaSheet(nama));
     var gaya = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-      '<numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy\\ hh:mm:ss"/><numFmt numFmtId="165" formatCode="0.000000"/></numFmts>' +
+      '<numFmts count="3"><numFmt numFmtId="164" formatCode="dd/mm/yyyy\\ hh:mm:ss"/><numFmt numFmtId="165" formatCode="0.000000"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy"/></numFmts>' +
       '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
       '<font><b/><sz val="11"/><color rgb="FF9B1C31"/><name val="Calibri"/></font></fonts>' +
       '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
@@ -141,7 +145,7 @@
       '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' +
       '<border><left/><right/><top/><bottom style="thin"><color rgb="FFD5E1DD"/></bottom><diagonal/></border></borders>' +
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-      '<cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<cellXfs count="12"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
       '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
       '<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
       '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="right"/></xf>' +
@@ -150,7 +154,9 @@
       '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="left"/></xf>' +
       '<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="right"/></xf>' +
       '<xf numFmtId="1" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="center"/></xf>' +
-      '<xf numFmtId="49" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="center"/></xf></cellXfs>' +
+      '<xf numFmtId="49" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="center"/></xf>' +
+      '<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="left"/></xf>' +
+      '<xf numFmtId="9" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="center"/></xf></cellXfs>' +
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
     return zip([

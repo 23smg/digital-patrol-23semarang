@@ -278,10 +278,14 @@
       h("div", { class: "panel" }, h("h2", { text: "Temuan terbanyak" }), h("div", { class: "panel-isi", id: "top" }))));
     function tabBtn(id, teks, n) {
       return h("button", { type: "button", role: "tab", id: "tab-" + id, "data-tab": id, "aria-selected": "false",
-        onclick: function () { S.tab = id; S.halaman = 1; renderPanel(); } }, teks, n ? h("span", { class: "n", id: n, text: "0" }) : null);
+        onclick: function () {
+          S.tab = id; S.halaman = 1; renderPanel();
+          // Tab Zona terlewat berisi filter dan tabel lebar: geser halaman agar tab ini langsung terlihat.
+          if (id === "terlewat") { var tb = $("tab"); if (tb && tb.scrollIntoView) tb.scrollIntoView({ block: "start", behavior: "smooth" }); }
+        } }, teks, n ? h("span", { class: "n", id: n, text: "0" }) : null);
     }
     wadah.appendChild(h("div", { class: "tab", role: "tablist", id: "tab" },
-      tabBtn("patroli", "Patroli", "n-patroli"), tabBtn("tenant", "Checklist tenant", "n-tenant"), tabBtn("rekap", "Rekap hari ini")));
+      tabBtn("patroli", "Patroli", "n-patroli"), tabBtn("tenant", "Checklist tenant", "n-tenant"), tabBtn("rekap", "Rekap hari ini"), tabBtn("terlewat", "Zona terlewat")));
     wadah.appendChild(h("div", { class: "tabel-wrap", id: "panel" }));
 
     if (S.hariIni) render();
@@ -300,7 +304,7 @@
   DB.setelahKeluar = function () {
     clearInterval(S.timer); S.tampil = false; S.sudahMuat = false; S.terakhir = 0; S.terlihat = {};
     S.tren = [];
-    S.patroli = []; S.tenant = []; S.tindak = {}; S.terbuka = { patroli: [], tenant: [] }; S.hariIni = "";
+    S.patroli = []; S.tenant = []; S.tindak = {}; S.terbuka = { patroli: [], tenant: [] }; S.hariIni = ""; S.tl = tlBaru();
     DB.lencana = {};
   };
 
@@ -492,6 +496,7 @@
     if (!panel) return;
     PC.kosongkan(panel);
     if (S.tab === "rekap") { panel.appendChild(buatRekap()); return; }
+    if (S.tab === "terlewat") { panel.appendChild(buatTerlewat()); return; }
     var baris = S.tab === "patroli" ? dataPatroli() : dataTenant();
     var total = baris.length, halaman = Math.max(1, Math.ceil(total / PER_HALAMAN));
     if (S.halaman > halaman) S.halaman = halaman;
@@ -534,6 +539,166 @@
         h("button", { type: "button", class: "btn btn-kecil btn-garis", text: "Sebelumnya", disabled: S.halaman <= 1, onclick: function () { S.halaman--; renderPanel(); } }),
         h("span", { text: S.halaman + " / " + halaman }),
         h("button", { type: "button", class: "btn btn-kecil btn-garis", text: "Berikutnya", disabled: S.halaman >= halaman, onclick: function () { S.halaman++; renderPanel(); } }))));
+  }
+
+  /* ---------------------------------------------------------- Zona terlewat */
+  // Zona yang TIDAK dipatroli pada sesinya, per tanggal dan shift. Dihitung server (aksi laporanTerlewat) untuk rentang
+  // tanggal halaman ini. Sesi = potongan waktu sepanjang lama ronde dalam sebuah shift, sama seperti halaman Cakupan zona.
+  var TL_PER_HALAMAN = 20;
+  function tlBaru() {
+    return { data: null, dari: "", sampai: "", waktu: 0, memuat: false, galat: "", galatUntuk: "", tampilan: "daftar",
+      f: { shift: "", lantai: "", jenis: "", berjalan: false, cari: "" } };
+  }
+  S.tl = tlBaru();
+
+  function fmtTgl(t) { var p = String(t).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : t; }
+  function hariRentang() {
+    var a = Date.parse(S.dari + "T00:00:00Z"), b = Date.parse(S.sampai + "T00:00:00Z");
+    return isFinite(a) && isFinite(b) ? Math.round((b - a) / 86400000) + 1 : 1;
+  }
+  function renderPanelBila() { if (S.tampil && S.tab === "terlewat" && $("panel")) renderPanel(); }
+
+  function muatTerlewat() {
+    var t = S.tl, kunci = S.dari + "|" + S.sampai;
+    if (t.memuat || !DB.S.token) return;
+    if (hariRentang() > 31) {
+      t.data = null; t.galat = "Laporan ini maksimal 31 hari. Persempit tanggal Dari dan Sampai di atas."; t.galatUntuk = kunci;
+      renderPanelBila(); return;
+    }
+    t.galat = ""; t.galatUntuk = ""; t.memuat = true;
+    if (!t.data) renderPanelBila();
+    var dari = S.dari, sampai = S.sampai;
+    DB.panggil("laporanTerlewat", { dari: dari, sampai: sampai }, 90000, !!t.data).then(function (r) {
+      t.memuat = false;
+      if (r.status !== "SUCCESS") { if (r.kode !== "SESI") { t.galat = r.message || "Gagal memuat laporan."; t.galatUntuk = dari + "|" + sampai; } }
+      else { t.data = r; t.dari = dari; t.sampai = sampai; t.waktu = Date.now(); }
+      renderPanelBila();
+    });
+  }
+
+  function opsiPilih(id, label, opsi, nilai, saatUbah) {
+    var sel = h("select", { id: id, class: "input" }, opsi.map(function (p) { return h("option", { value: p[0], text: p[1], selected: p[0] === nilai }); }));
+    sel.addEventListener("change", function () { saatUbah(sel.value); S.halaman = 1; renderPanel(); });
+    return h("div", null, h("label", { for: id, text: label }), sel);
+  }
+
+  function eksporTerlewat(daftar, ringkasan) {
+    var d = S.tl.data, blob, nama;
+    if (ringkasan) {
+      blob = Xlsx.buat("Ringkasan sesi",
+        [{ j: "Tanggal", t: "hari" }, { j: "Shift" }, { j: "Sesi", tengah: true }, { j: "Jam sesi", tengah: true }, { j: "Total zona", t: "bil" }, { j: "Zona dipatroli", t: "bil" },
+         { j: "Zona terlewat", t: "bil" }, { j: "Zona di lantai tanpa patroli", t: "bil" }, { j: "Cakupan", t: "persen" }, { j: "Status sesi", tengah: true }],
+        daftar.map(function (x) {
+          return [fmtTgl(x.tgl), x.shift, x.ke + " dari " + x.total, x.jam, x.zonaTotal, x.sudah, x.terlewat, x.tanpaLantai,
+            x.zonaTotal ? x.sudah / x.zonaTotal : "", x.berjalan ? "Masih berjalan" : "Selesai"];
+        }));
+      nama = "ringkasan-sesi_";
+    } else {
+      blob = Xlsx.buat("Zona terlewat",
+        [{ j: "Tanggal", t: "hari" }, { j: "Shift" }, { j: "Sesi", tengah: true }, { j: "Jam sesi", tengah: true }, { j: "Lantai" }, { j: "Zona" },
+         { j: "Keterangan" }, { j: "Status sesi", tengah: true }],
+        daftar.map(function (x) {
+          return [fmtTgl(x.tgl), x.shift, x.ke + " dari " + x.total, x.jam, x.lantai || "(tanpa lantai)", x.zona,
+            x.jenis === "ZONA" ? "Zona terlewat" : "Lantai tidak dipatroli", x.berjalan ? "Masih berjalan" : "Selesai"];
+        }));
+      nama = "zona-terlewat_";
+    }
+    var a = h("a", { href: URL.createObjectURL(blob), download: "laporan-" + nama + d.dari + "_" + d.sampai + ".xlsx" });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+
+  function buatTerlewat() {
+    var t = S.tl, wadah = h("div"), kunci = S.dari + "|" + S.sampai;
+    var sama = !!t.data && t.dari === S.dari && t.sampai === S.sampai;
+    var termasukHariIni = S.sampai >= tglWIB();
+    if (!t.memuat && t.galatUntuk !== kunci && (!sama || (termasukHariIni && Date.now() - t.waktu > 120000))) setTimeout(muatTerlewat, 0);
+
+    function tombolMuat() {
+      return h("button", { type: "button", class: "btn btn-kecil btn-garis", text: t.memuat ? "Memuat..." : "Muat ulang", disabled: t.memuat,
+        onclick: function () { t.galatUntuk = ""; muatTerlewat(); } });
+    }
+    if (!sama) {
+      wadah.appendChild(h("div", { class: "tools" }, h("span", { text: t.galat ? "" : "Memuat laporan zona terlewat..." }), h("div", { class: "rapat" }, tombolMuat())));
+      wadah.appendChild(h("div", { class: "kosong-tabel", text: t.galat || "Menghitung sesi dan zona. Ini bisa memakan beberapa detik." }));
+      return wadah;
+    }
+    var d = t.data, f = t.f;
+    var unik = function (a) { var o = {}; a.forEach(function (x) { o[x] = 1; }); return Object.keys(o).sort(function (p, q) { return p.localeCompare(q, "id", { numeric: true }); }); };
+    var daftarShift = unik(d.sesi.map(function (x) { return x.shift; }));
+    var daftarLantai = unik(d.baris.map(function (x) { return x.lantai || "-"; }));
+    var lolos = function (x) { return (!f.shift || x.shift === f.shift) && (f.berjalan || !x.berjalan); };
+    var sesiF = d.sesi.filter(lolos);
+    var barisF = d.baris.filter(function (x) {
+      return lolos(x) && (!f.lantai || (f.lantai === "-" ? !x.lantai : x.lantai === f.lantai)) && (!f.jenis || x.jenis === f.jenis) &&
+        (!f.cari || x.zona.toLowerCase().indexOf(f.cari.toLowerCase()) >= 0);
+    });
+    var ringkasan = t.tampilan === "ringkasan";
+    var lengkap = sesiF.filter(function (x) { return !x.terlewat && !x.tanpaLantai; }).length;
+
+    wadah.appendChild(h("div", { class: "tl-info", text: "Daftar zona yang tidak dipatroli pada sesinya. Sesi mengikuti shift dan lama ronde (" + d.jam +
+      " jam) seperti di Cakupan zona; semua zona aktif (" + d.zonaAktif + ") dianggap wajib dipatroli sekali per sesi. Tanggal mengikuti rentang di atas." }));
+    var cari = h("input", { type: "search", class: "input", placeholder: "Cari zona", "aria-label": "Cari zona", value: f.cari });
+    cari.addEventListener("input", function () { f.cari = cari.value; S.halaman = 1; renderPanel(); var el = $("tl-cari"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
+    cari.id = "tl-cari";
+    var cek = h("input", { type: "checkbox", checked: f.berjalan });
+    cek.addEventListener("change", function () { f.berjalan = cek.checked; S.halaman = 1; renderPanel(); });
+    var seg = function (id, teks) {
+      return h("button", { type: "button", class: "btn btn-kecil " + (t.tampilan === id ? "btn-utama" : "btn-garis"), text: teks, "aria-pressed": String(t.tampilan === id),
+        onclick: function () { t.tampilan = id; S.halaman = 1; renderPanel(); } });
+    };
+    wadah.appendChild(h("div", { class: "tl-filter" },
+      opsiPilih("tl-shift", "Shift", [["", "Semua shift"]].concat(daftarShift.map(function (x) { return [x, x]; })), f.shift, function (v) { f.shift = v; }),
+      ringkasan ? null : opsiPilih("tl-lantai", "Lantai", [["", "Semua lantai"]].concat(daftarLantai.map(function (x) { return [x, x === "-" ? "(tanpa lantai)" : x]; })), f.lantai, function (v) { f.lantai = v; }),
+      ringkasan ? null : opsiPilih("tl-jenis", "Keterangan", [["", "Semua"], ["ZONA", "Zona terlewat"], ["LANTAI", "Lantai tidak dipatroli"]], f.jenis, function (v) { f.jenis = v; }),
+      ringkasan ? null : h("div", null, h("label", { for: "tl-cari", text: "Cari" }), cari),
+      h("label", { class: "tl-cek" }, cek, "Termasuk sesi yang masih berjalan"),
+      h("div", { class: "grup" }, seg("daftar", "Daftar zona"), seg("ringkasan", "Ringkasan sesi")),
+      h("div", { class: "rapat", style: { marginLeft: "auto", display: "flex", gap: "8px" } }, tombolMuat(),
+        h("button", { type: "button", class: "btn btn-kecil btn-utama", text: "Unduh Excel", onclick: function () { eksporTerlewat(ringkasan ? sesiF : barisF, ringkasan); } }))));
+    wadah.appendChild(h("div", { class: "tl-ringkas" },
+      h("span", null, h("b", { class: "tl-bad", text: String(barisF.length) }), " zona terlewat"),
+      h("span", null, h("b", { text: String(sesiF.length) }), " sesi diperiksa"),
+      h("span", null, h("b", { text: String(lengkap) }), " sesi lengkap"),
+      h("span", { class: "oleh", text: "Diperbarui " + PC.fmtWIB(new Date(t.waktu)).jam.slice(0, 5) + " WIB" })));
+    if (d.terpotong) wadah.appendChild(h("div", { class: "tl-peringatan", text: "Data sangat banyak: daftar dipotong pada batas maksimal. Persempit rentang tanggal atau pilih shift tertentu." }));
+
+    var total = ringkasan ? sesiF.length : barisF.length, halaman = Math.max(1, Math.ceil(total / TL_PER_HALAMAN));
+    if (S.halaman > halaman) S.halaman = halaman;
+    var mulai = (S.halaman - 1) * TL_PER_HALAMAN;
+    if (!total) {
+      wadah.appendChild(h("div", { class: "kosong-tabel", text: ringkasan ? "Belum ada sesi pada rentang dan shift ini." : (sesiF.length ? "Tidak ada zona terlewat untuk filter ini. Semua zona dipatroli pada sesinya." : "Belum ada sesi pada rentang dan shift ini.") }));
+      return wadah;
+    }
+    var tbody = h("tbody"), kolom;
+    if (ringkasan) {
+      kolom = ["Tanggal", "Shift", "Sesi", "Jam sesi", "Dipatroli", "Terlewat", "Lantai tanpa patroli", "Status"];
+      sesiF.slice(mulai, mulai + TL_PER_HALAMAN).forEach(function (x) {
+        var persen = x.zonaTotal ? Math.round(x.sudah / x.zonaTotal * 100) : 0;
+        tbody.appendChild(h("tr", null,
+          h("td", { text: fmtTgl(x.tgl) }), h("td", { text: x.shift }), h("td", { text: x.ke + " dari " + x.total }), h("td", { text: x.jam.replace(/:/g, ".") }),
+          h("td", null, x.sudah + " / " + x.zonaTotal + " (" + persen + "%)", h("span", { class: "tl-bar" }, h("i", { style: { width: persen + "%" } }))),
+          h("td", { text: x.terlewat ? x.terlewat + " zona" : "-" }),
+          h("td", { text: x.tanpaLantai ? x.lantaiKosong + " lantai (" + x.tanpaLantai + " zona)" : "-" }),
+          h("td", null, x.berjalan ? lencana("Berjalan", "l-proses") : (x.terlewat || x.tanpaLantai ? lencana("Ada yang terlewat", "l-bad") : lencana("Lengkap", "l-ok")))));
+      });
+    } else {
+      kolom = ["Tanggal", "Shift", "Sesi", "Jam sesi", "Lantai", "Zona", "Keterangan"];
+      barisF.slice(mulai, mulai + TL_PER_HALAMAN).forEach(function (x) {
+        tbody.appendChild(h("tr", null,
+          h("td", { text: fmtTgl(x.tgl) }), h("td", { text: x.shift }), h("td", { text: x.ke + " dari " + x.total }), h("td", { text: x.jam.replace(/:/g, ".") }),
+          h("td", { text: x.lantai || "-" }), h("td", { text: x.zona }),
+          h("td", null, x.jenis === "ZONA" ? lencana("Zona terlewat", "l-bad") : lencana("Lantai tidak dipatroli", "l-warn"), x.berjalan ? " " : null, x.berjalan ? lencana("Sesi berjalan", "l-proses") : null)));
+      });
+    }
+    wadah.appendChild(h("table", null, h("thead", null, h("tr", null, kolom.map(function (k) { return h("th", { text: k }); }))), tbody));
+    wadah.appendChild(h("div", { class: "halaman" },
+      h("span", { text: "Menampilkan " + (mulai + 1) + "-" + Math.min(total, mulai + TL_PER_HALAMAN) + " dari " + total }),
+      h("div", { class: "grup", style: { alignItems: "center" } },
+        h("button", { type: "button", class: "btn btn-kecil btn-garis", text: "Sebelumnya", disabled: S.halaman <= 1, onclick: function () { S.halaman--; renderPanel(); } }),
+        h("span", { text: S.halaman + " / " + halaman }),
+        h("button", { type: "button", class: "btn btn-kecil btn-garis", text: "Berikutnya", disabled: S.halaman >= halaman, onclick: function () { S.halaman++; renderPanel(); } }))));
+    return wadah;
   }
 
   function buatRekap() {

@@ -870,3 +870,18 @@ th { color: #4B6560; }
 .panel.panel-tanpa .panel-kepala h2 { color: var(--abu); }
 .panel.panel-tanpa .panel-kepala h2 .lencana { margin-left: 6px; vertical-align: middle; text-transform: none; letter-spacing: 0; }
 .panel.panel-tanpa .zona-chip.s-tanpa { background: #F6F7F9; }
+
+/* Laporan > Zona terlewat */
+.tl-info { padding: 12px 18px 0; font-size: 13px; color: var(--abu); }
+.tl-filter { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; padding: 12px 18px; border-bottom: 1px solid var(--garis); }
+.tl-filter label { display: block; font-size: 10.5px; font-weight: 600; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--abu); }
+.tl-filter .input { min-height: 36px; font-size: 13px; width: auto; min-width: 120px; }
+.tl-cek { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 13px; cursor: pointer; }
+.tl-cek input { width: 16px; height: 16px; }
+.tl-ringkas { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 10px 18px; font-size: 13px; border-bottom: 1px solid var(--garis); }
+.tl-ringkas b { font-weight: 700; }
+.tl-ringkas .tl-bad { color: #BE123C; }
+.tl-peringatan { margin: 10px 18px 0; padding: 8px 12px; border-radius: 8px; background: #FEF3C7; color: #92400E; font-size: 13px; }
+.tl-bar { display: inline-block; width: 70px; height: 6px; margin-left: 8px; border-radius: 3px; background: var(--garis); vertical-align: middle; overflow: hidden; }
+.tl-bar i { display: block; height: 100%; background: #22A06B; }
+.tl-filter label.tl-cek { display: inline-flex; margin: 0; font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; color: inherit; }
