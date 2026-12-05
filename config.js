@@ -1,5 +1,14 @@
-// Satu-satunya file yang perlu Anda ubah: tempel URL Web App Apps Script (berakhiran /exec).
-window.PATROL_CONFIG = {
-  API_URL: "https://script.google.com/macros/s/AKfycbyJuzwTGe-bucxDG6Yvgp-GEEsk5RdUpjR7ZX-G6KL_PlkiAn6QhustBE5n2fWBVrmA/exec",
-  LOKASI: "Mall 23Semarang"
+// URL Web App Google Apps Script (berakhiran /exec)
+const API_URL = 'https://script.google.com/macros/s/AKfycbyBh1mQmEoJ0p2m3O2LU6esBo6idIp8bDpVsOY9zXV88YBHjtnUyNRMqMbn6VOV--Otdg/exec';
+
+// Teks di layar monitor
+const EVENT = {
+  // Judul dan teks di bawahnya diedit dari dashboard admin (tab Tampilan monitor).
+  // Dua baris ini hanya dipakai jika Code.gs di Google belum versi terbaru.
+  judul: 'TOP SPENDER',
+  mall: 'Magical Midnight Shopping',
+  tampilkanNominal: true, // false = angka belanja tidak ditulis di layar
+  tampilkanQr: true, // false = sembunyikan kode QR cek peringkat
+  ukuranQr: 5 // piksel per kotak QR: 4 = lebih kecil, 6 = lebih besar
+  // urlCek: 'https://...' // isi jika alamat halaman cek berbeda dari otomatis
 };

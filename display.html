@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leaderboard</title><link rel="stylesheet" href="led.css?v=11">
+</head>
+<body>
+<div id="latar"><div id="foto"></div></div>
+<div id="iklan" aria-hidden="true"></div>
+<script>
+// Pasang tampilan tersimpan terakhir SEBELUM halaman pertama kali digambar, supaya background tidak berganti saat dimuat ulang
+(function () {
+  // Papan peringkat yang sedang dimatikan (atau status belum diketahui) tidak boleh sempat tampil saat monitor dibuka
+  try {
+    var q = new URLSearchParams(location.search).get('iklan');
+    var ik = JSON.parse(localStorage.getItem('iklanTerakhir') || 'null');
+    if (!q && (!ik || ik.tanpaPapan)) document.documentElement.classList.add('tunggu');
+  } catch (e) { document.documentElement.classList.add('tunggu'); }
+  var b = document.body;
+  try {
+    var c = JSON.parse(localStorage.getItem('tampilanTerakhir') || 'null');
+    if (!c || !c.tema) { b.classList.add('memuat'); return; }
+    b.dataset.tema = c.tema;
+    b.style.setProperty('--gelap', (Number(c.gelap) >= 0 ? Number(c.gelap) : 45) / 100);
+    if (c.gambar) {
+      b.classList.add('berfoto');
+      var url = '';
+      if (c.gambar.indexOf('upload:') === 0) {
+        var f = JSON.parse(localStorage.getItem('fotoTerakhir') || 'null');
+        if (f && f.id === c.gambar) url = f.url;
+      } else url = c.gambar;
+      if (url) document.getElementById('foto').style.backgroundImage = 'url(' + JSON.stringify(url) + ')';
+    }
+  } catch (e) { b.classList.add('memuat'); }
+})();
+</script>
+<main id="stage">
+  <section id="kartu">
+    <p id="tandaLive"><i></i><span>LIVE</span></p>
+    <h1 id="judul"></h1>
+    <p id="mall"></p>
+    <div id="kepala"><span></span><span>Nama</span><span>No Member</span><span id="kepalaTotal">Belanja</span></div>
+    <div id="daftar"></div>
+  </section>
+  <aside id="panelQr" hidden>
+    <canvas id="qr" role="img" aria-label="Kode QR untuk cek peringkat"></canvas>
+    <p>Scan untuk cek peringkat</p>
+  </aside>
+  <p id="status"></p>
+</main>
+<script src="config.js?v=10"></script>
+<script src="api.js?v=10"></script>
+<script src="qr.js?v=10"></script>
+<script src="display.js?v=10"></script>
+</body>
+</html>

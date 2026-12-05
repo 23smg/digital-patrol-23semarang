@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cek Peringkat Member</title><link rel="stylesheet" href="cek.css?v=8">
+</head>
+<body>
+<main>
+  <form id="form" class="kartu">
+    <h1>Cek peringkat Anda</h1>
+    <p class="sub">Masukkan No Member untuk melihat posisi belanja Anda.</p>
+    <label for="no">No Member</label>
+    <input id="no" maxlength="30" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="Nomor kartu member" required>
+    <button id="cek">Cek peringkat</button>
+    <p id="galat" role="alert"></p>
+  </form>
+  <section id="hasil" class="kartu" hidden aria-live="polite">
+    <p id="rank"></p>
+    <p id="dari"></p>
+    <p id="nama"></p>
+    <p id="total"></p>
+    <p id="pesan"></p>
+  </section>
+</main>
+<script src="config.js?v=8"></script>
+<script src="api.js?v=8"></script>
+<script src="cek.js?v=8"></script>
+</body>
+</html>

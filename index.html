@@ -1,128 +1,355 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
-<meta name="color-scheme" content="light dark">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#01413C">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; media-src blob:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="SmartPatrol">
-<script src="tema.js"></script>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
-<title>SmartPatrol - Patroli</title>
-<link rel="stylesheet" href="petugas.css?v=53">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Admin</title><link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
-
-<div class="atas-tetap">
-<header class="kepala">
-  <div class="kepala-isi">
-    <div class="merek-grup">
-      <div class="judul">SmartPatrol</div>
+<div class="bingkai">
+<aside class="rel" id="tab" aria-label="Menu" hidden>
+  <span class="logoRel" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2.5l3.2 3.2L12 8.9 8.8 5.7 12 2.5zM2.5 12l3.2-3.2L8.9 12l-3.2 3.2L2.5 12zM21.5 12l-3.2 3.2L15.1 12l3.2-3.2 3.2 3.2zM12 21.5l-3.2-3.2L12 15.1l3.2 3.2-3.2 3.2z"/></svg></span>
+  <nav>
+    <button type="button" data-tab="panelInput" aria-pressed="true" title="Input belanja"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg><span class="sr">Input belanja</span></button>
+    <button type="button" data-tab="panelUser" class="khususIT" aria-pressed="false" title="Pengguna" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M17 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.7 2.8 2.3 3 5.2"/></svg><span class="sr">Pengguna</span></button>
+    <button type="button" data-tab="panelLog" class="khususIT" aria-pressed="false" title="Log aktivitas" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span class="sr">Log aktivitas</span></button>
+    <button type="button" data-tab="panelIklan" class="khususIT" aria-pressed="false" title="Iklan layar" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="3"/><path d="M10 8.5v4.5l4-2.25z"/><path d="M8 21h8"/></svg><span class="sr">Iklan layar</span></button>
+    <button type="button" data-tab="formTampilan" class="khususIT" aria-pressed="false" title="Tampilan monitor" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="sr">Tampilan monitor</span></button>
+  </nav>
+</aside>
+<div class="isi2">
+<header class="atas">
+  <div class="merek"><h1 id="judulDash">Dashboard Admin</h1><span id="namaMall" hidden></span></div>
+  <div class="kanan">
+    <span id="koneksi" class="status" role="status">Memeriksa koneksi...</span>
+    <a class="bulat" href="display.html" target="_blank" rel="noopener" title="Buka layar monitor" aria-label="Buka layar monitor"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="3"/><path d="M8 21h8M12 17v4"/></svg></a>
+    <div id="salam" class="akun" hidden>
+      <div class="salam"><div class="info"><div class="baris1"><span id="salamNama" class="nama"></span><span id="salamPeran" class="lencana"></span></div><small id="salamEmail"></small></div><span id="salamAvatar" class="avatar" aria-hidden="true"></span></div>
+      <button type="button" id="gantiPw" class="bulat" title="Ganti password" aria-label="Ganti password"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg><span class="sr">Ganti password</span></button>
+      <button type="button" id="keluar" class="bulat" title="Keluar" aria-label="Keluar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="sr">Keluar</span></button>
     </div>
-    <nav class="nav-app" aria-label="Halaman">
-      <a href="index.html" aria-current="page">Patroli</a>
-      <a href="tenant.html">Tenant</a>
-    </nav>
   </div>
 </header>
 
-<div class="stempel" id="stempel" aria-label="Waktu"></div>
-</div>
+<main>
+  <div id="peringatan" role="alert" hidden>
+    <div><strong>Aplikasi belum tersambung</strong><p id="alasan"></p></div>
+    <button type="button" id="cekUlang">Cek lagi</button>
+  </div>
 
-<main class="app">
-  <div class="atas-status"><div id="antrean-wadah"></div><button type="button" id="btn-segar" class="btn-segar" aria-label="Muat ulang data" title="Muat ulang">&#8635;</button></div>
-  <div id="hasil" class="hasil" role="status" hidden></div>
-  <section id="ronde" class="ronde" aria-label="Tugas dan progres sesi patroli" hidden></section>
-  <div id="muat" class="muat" role="status">Memuat...</div>
+  <div id="versiLama" role="alert" hidden>
+    <strong>Code.gs di Google belum versi terbaru.</strong>
+    Akun pengguna, log aktivitas, dan fitur terbaru belum aktif. Tempel Code.gs terbaru, lalu Deploy &gt; Manage deployments &gt; Edit &gt; New version &gt; Deploy.
+  </div>
 
-  <form id="form" hidden novalidate>
-    <section class="bagian" id="b-lokasi">
-      <div class="bagian-kepala"><h2>Lokasi</h2><button type="button" id="btn-izin" class="btn-izin" hidden>Izinkan akses</button></div>
-      <div class="lokasi-nama" id="lokasi-nama" hidden></div>
-      <div class="peta-lok" id="peta-lok" hidden></div>
-      <button type="button" id="btn-scan" class="btn btn-foto">Scan QR</button>
-      <div class="geo" id="geo-status" data-state="cari" role="status" aria-live="polite" hidden>
-        <span class="dot" aria-hidden="true"></span><span id="geo-teks"></span>
-      </div>
-    </section>
+  <form id="login" class="card masuk">
+    <div class="logoMasuk"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+    <h2>Masuk</h2>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button id="masuk" class="utama">Masuk</button>
+  </form>
 
-    <section class="bagian" id="b-nama">
-      <h2>Petugas</h2>
-      <div class="medan" id="shift-wadah" hidden>
-        <span class="label" id="lbl-shift">Shift</span>
-        <div class="lantai-grup" id="shift-grup" role="radiogroup" aria-labelledby="lbl-shift"></div>
-      </div>
-      <div class="medan" id="lantai-wadah" hidden>
-        <span class="label" id="lbl-lantai">Lantai</span>
-        <div class="lantai-grup" id="lantai-grup" role="radiogroup" aria-labelledby="lbl-lantai"></div>
-      </div>
-      <div class="medan">
-        <div class="kombo">
-          <input id="nama" class="input" type="text" autocomplete="off" placeholder="Pilih nama" aria-label="Nama petugas" aria-controls="daftar-nama">
-          <ul id="daftar-nama" class="daftar" role="listbox" hidden></ul>
+  <form id="setup" class="card masuk" hidden>
+    <div class="logoMasuk"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+    <h2>Buat akun admin IT pertama</h2>
+    <p class="bantuan">Belum ada pengguna. Buat akun admin IT pertama. Kode setup adalah nilai <strong>ADMIN_PIN</strong> di Script Properties Google Apps Script. Setelah ini, PIN tidak dipakai untuk masuk.</p>
+    <label for="setupKode">Kode setup (ADMIN_PIN)</label>
+    <input id="setupKode" type="password" autocomplete="off" required>
+    <label for="setupEmail">Email</label>
+    <input id="setupEmail" type="email" autocomplete="off" required>
+    <label for="setupNama">Nama</label>
+    <input id="setupNama" autocomplete="off" required maxlength="50" placeholder="Nama lengkap">
+    <label for="setupPassword">Password</label>
+    <input id="setupPassword" type="password" autocomplete="new-password" required minlength="8" maxlength="64">
+    <p class="bantuan">Minimal 8 karakter, berisi huruf dan angka.</p>
+    <button id="setupSimpan" class="utama">Buat akun dan masuk</button>
+  </form>
+
+  <div id="app" hidden>
+    <div id="beranda">
+      <div class="atasan">
+        <section class="hero">
+          <div class="heroTeks">
+            <span class="heroLabel">Ringkasan layar monitor</span>
+            <h2 id="sapaJudul">Selamat datang,</h2>
+            <p id="sapaSub">Berikut pratinjau layar monitor.</p>
+            <button type="button" id="heroMulai" class="putih">Input transaksi</button>
+          </div>
+          <div class="heroLayar">
+            <div class="pvLayar" id="pvPapan"><iframe id="pvPapanFrame" title="Pratinjau papan peringkat" tabindex="-1" loading="lazy"></iframe></div>
+            <span id="pvPapanStatus" class="pvLencana"></span>
+          </div>
+          <div class="statBar">
+            <div class="st"><strong id="sTx">0</strong><span><i style="--w:#ffb02e"></i>Transaksi</span></div>
+            <div class="st"><strong id="sMem">0</strong><span><i style="--w:#ff5a8a"></i>Member aktif</span></div>
+            <div class="st"><strong id="sNom">Rp 0</strong><span><i style="--w:#39d98a"></i>Belanja</span></div>
+            <div class="st"><strong id="sBaru">0</strong><span><i style="--w:#6aa8ff"></i>Member baru</span></div>
+            <button type="button" id="heroLanjut" class="bulatHitam" aria-label="Lihat riwayat transaksi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          </div>
+        </section>
+        <div class="samping">
+          <section class="kaca pv">
+            <div class="pvAtas"><h3>Layar iklan</h3><span id="pvIklanStatus" class="pvLencana"></span></div>
+            <div class="pvLayar" id="pvIklan"><iframe id="pvIklanFrame" title="Pratinjau iklan" tabindex="-1" loading="lazy"></iframe><div class="pvKosong" id="pvIklanKosong" hidden>Belum ada iklan aktif</div></div>
+          </section>
+          <section class="kaca terakhir">
+            <div class="trKiri">
+              <span class="heroLabel">Belanja hari ini</span>
+              <svg id="spark" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16h120"/></svg>
+              <strong id="sNomBesar">Rp 0</strong>
+              <small id="sDelta"></small>
+            </div>
+            <div class="trKanan">
+              <span class="heroLabel">Transaksi terakhir</span>
+              <strong id="lastNama">-</strong>
+              <b id="lastNominal"></b>
+              <small id="lastWaktu"></small>
+            </div>
+          </section>
         </div>
-        <p id="g-nama" class="galat" role="alert" hidden></p>
       </div>
-    </section>
+    </div>
 
-    <section class="bagian" id="b-cl">
-      <h2 id="cl-kepala">Checklist <small id="progres">0/0</small></h2>
-      <div id="checklist"></div>
-      <div id="blok-temuan" hidden>
-        <div class="medan">
-          <span class="label" id="lbl-tingkat">Tingkat Temuan</span>
-          <div class="tingkat" role="radiogroup" aria-labelledby="lbl-tingkat">
-            <input type="radio" name="tingkat" id="t1" value="Rendah"><label class="seg t-rendah" for="t1">Rendah</label>
-            <input type="radio" name="tingkat" id="t2" value="Sedang"><label class="seg t-sedang" for="t2">Sedang</label>
-            <input type="radio" name="tingkat" id="t3" value="Tinggi"><label class="seg t-tinggi" for="t3">Tinggi</label>
+    <section id="panelInput" class="panel dua">
+      <form class="card" id="form">
+        <h2>Transaksi baru</h2>
+        <label for="noMember">No Member</label><input id="noMember" required maxlength="30" autocomplete="off" placeholder="Nomor kartu member">
+        <p id="infoMember" class="infoMember" aria-live="polite"></p>
+        <label for="nama">Nama</label><input id="nama" required maxlength="50" autocomplete="off" placeholder="Nama member">
+        <label for="nominal">Nominal belanja</label>
+        <div class="rp"><span>Rp</span><input id="nominal" required inputmode="numeric" autocomplete="off" placeholder="0"></div>
+        <button id="simpan" class="utama">Simpan transaksi</button>
+      </form>
+      <div class="card" id="kartuRiwayat">
+        <div class="judul">
+          <h2>Riwayat transaksi</h2>
+          <div class="grup">
+            <button type="button" id="unduh" class="tombol garis">Unduh Excel</button>
+            <button type="button" id="muat" class="tombol garis">Muat ulang</button>
           </div>
         </div>
+        <p class="legenda">Garis warna di kiri menandai member yang sama. <span class="lencana baru">Baru</span> transaksi pertama member, <span class="lencana lama">Ke-2</span> dan seterusnya transaksi berikutnya dari member yang sama.</p>
+        <div class="filter">
+          <input id="cari" type="search" placeholder="Cari No Member atau nama..." autocomplete="off" aria-label="Cari transaksi">
+          <label class="tgl">Dari tanggal<input id="fDari" type="date" aria-label="Dari tanggal"></label>
+          <label class="tgl">Sampai tanggal<input id="fSampai" type="date" aria-label="Sampai tanggal"></label>
+        </div>
+        <p class="bantuan infoDaftar"><span id="infoDaftar"></span> <button type="button" id="resetFilter" class="tautan" hidden>Reset filter</button></p>
+        <div class="scroll tinggi">
+          <table>
+            <thead><tr><th>No Member</th><th>Nama</th><th class="angka">Nominal</th><th class="angka">Total member</th><th></th></tr></thead>
+            <tbody id="recent"></tbody>
+          </table>
+        </div>
+        <p id="kosong" class="bantuan">Memuat transaksi...</p>
+        <div id="pPager" class="pager" hidden>
+          <button type="button" id="pSebelum" class="tombol garis">‹ Sebelumnya</button>
+          <span id="pInfo"></span>
+          <button type="button" id="pBerikut" class="tombol garis">Berikutnya ›</button>
+          <select id="pUkuran" aria-label="Jumlah baris per halaman"><option value="10">10 per halaman</option><option value="20" selected>20 per halaman</option><option value="50">50 per halaman</option><option value="100">100 per halaman</option></select>
+        </div>
       </div>
     </section>
 
-    <section class="bagian" id="b-catatan">
-      <h2>Catatan</h2>
-      <div class="medan">
-        <textarea id="catatan" class="input" rows="3" maxlength="500" placeholder="Catatan (opsional)" aria-label="Catatan"></textarea>
+    <section id="panelUser" class="panel dua" hidden>
+      <form class="card" id="formUser">
+        <h2>Tambah pengguna</h2>
+        <label for="uEmail">Email</label><input id="uEmail" type="email" required autocomplete="off">
+        <label for="uNama">Nama</label><input id="uNama" required maxlength="50" autocomplete="off" placeholder="Nama yang tampil saat masuk">
+        <label for="uPeran">Peran</label>
+        <select id="uPeran"><option value="staff">Staff (input transaksi)</option><option value="it">Admin IT (semua fitur)</option></select>
+        <label for="uPassword">Password awal</label>
+        <input id="uPassword" type="text" required minlength="8" maxlength="64" autocomplete="off" placeholder="Minimal 8 karakter, huruf dan angka">
+        <div class="alatPw"><button type="button" id="uAcak" class="tautan">Buat password acak</button></div>
+        <p class="bantuan">Sampaikan password ini langsung ke pengguna. Pengguna bisa menggantinya sendiri lewat tombol Ganti password.</p>
+        <button id="uSimpan" class="utama">Tambah pengguna</button>
+      </form>
+      <div class="card">
+        <div class="judul"><h2>Daftar pengguna</h2><button type="button" id="uMuat" class="tombol garis">Muat ulang</button></div>
+        <p id="uRingkas" class="bantuan"></p>
+        <div class="scroll tinggi">
+          <table>
+            <thead><tr><th>Pengguna</th><th>Peran</th><th>Status</th><th></th></tr></thead>
+            <tbody id="uDaftar"></tbody>
+          </table>
+        </div>
+        <p id="uKosong" class="bantuan">Memuat pengguna...</p>
       </div>
     </section>
 
-    <section class="bagian" id="b-foto">
-      <h2>Foto <small id="jml-foto">0/3</small></h2>
-      <div id="foto-grid" class="foto-grid"></div>
-      <button type="button" id="btn-foto" class="btn btn-foto"><span id="btn-foto-teks">Ambil Foto</span></button>
+    <section id="panelLog" class="panel" hidden>
+      <div class="card">
+        <div class="judul">
+          <h2>Log aktivitas</h2>
+          <div class="grup">
+            <button type="button" id="lUnduh" class="tombol garis">Unduh Excel</button>
+            <button type="button" id="lMuat" class="tombol garis">Muat ulang</button>
+          </div>
+        </div>
+        <div class="filter filterLog">
+          <input id="lCari" type="search" placeholder="Cari nama, email, atau rincian..." autocomplete="off" aria-label="Cari log">
+          <select id="lAksi" aria-label="Filter aksi"><option value="">Semua aksi</option></select>
+          <select id="lUser" aria-label="Filter pengguna"><option value="">Semua pengguna</option></select>
+          <input id="lTanggal" type="date" aria-label="Filter tanggal">
+        </div>
+        <p class="bantuan infoDaftar"><span id="lInfo"></span> <button type="button" id="lReset" class="tautan" hidden>Reset filter</button></p>
+        <div class="scroll tinggi">
+          <table class="tabelLog">
+            <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Rincian</th></tr></thead>
+            <tbody id="lDaftar"></tbody>
+          </table>
+        </div>
+        <p id="lKosong" class="bantuan">Memuat log...</p>
+        <div id="lPager" class="pager" hidden>
+          <button type="button" id="lSebelum" class="tombol garis">‹ Sebelumnya</button>
+          <span id="lInfo"></span>
+          <button type="button" id="lBerikut" class="tombol garis">Berikutnya ›</button>
+          <select id="lUkuran" aria-label="Jumlah baris per halaman"><option value="25">25 per halaman</option><option value="50" selected>50 per halaman</option><option value="100">100 per halaman</option><option value="200">200 per halaman</option></select>
+        </div>
+      </div>
     </section>
-  </form>
-  <footer class="kaki-app"><span>Developed by alif.rizal@23semarang.id</span><span data-versi></span></footer>
-</main>
 
-<div class="scan" id="scan" role="dialog" aria-label="Scan QR lokasi" hidden>
-  <video id="scan-video" playsinline muted></video>
-  <div class="scan-bingkai" aria-hidden="true"></div>
-  <p class="scan-teks" id="scan-teks"></p>
-  <button type="button" id="scan-batal" class="btn scan-batal">Batal</button>
-</div>
+    <form id="panelIklan" class="panel dua" hidden>
+      <div class="kolom">
+        <div class="card">
+          <h2>Pengaturan layar monitor</h2>
+          <label class="saklar">
+            <input type="checkbox" id="papanAktif" role="switch" checked>
+            <span class="geser" aria-hidden="true"></span>
+            <span>Tampilkan papan peringkat <output id="ketPapan">Aktif</output></span>
+          </label>
+          <label class="saklar">
+            <input type="checkbox" id="iklanAktif" role="switch">
+            <span class="geser" aria-hidden="true"></span>
+            <span>Putar iklan <output id="ketIklan">Tidak aktif</output></span>
+          </label>
+          <div id="jedaBox">
+            <label for="iklanJeda">Papan peringkat tampil selama (detik)</label>
+            <input id="iklanJeda" type="number" min="10" max="3600" value="60" inputmode="numeric">
+          </div>
+          <p class="bantuan" id="ketMode"></p>
+          <div class="grup aksiIklan">
+            <button type="button" id="iklanSimpan" class="utama" disabled>Simpan</button>
+            <a id="iklanPratinjau" class="tombol garis" href="display.html?iklan=sekarang" target="_blank" rel="noopener">Pratinjau di monitor</a>
+          </div>
+          <p class="bantuan" id="iklanStatus" aria-live="polite"></p>
+        </div>
+        <div class="card">
+          <h2>Tambah media</h2>
+          <label for="mJenis">Jenis</label>
+          <select id="mJenis">
+            <option value="gambar">Gambar</option>
+            <option value="video">Video (mp4)</option>
+          </select>
+          <label for="mBerkas" id="mBerkasLabel">Pilih gambar</label>
+          <input id="mBerkas" type="file" accept="image/jpeg,image/png,image/webp">
+          <div id="mDurasiBox">
+            <label for="mDurasi">Lama tampil (detik)</label>
+            <input id="mDurasi" type="number" min="3" max="600" value="10" inputmode="numeric">
+          </div>
+          <button type="button" id="mTambah" class="tombol garis">Tambahkan ke daftar</button>
+          <div class="panduan" id="mPanduan"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="judul"><h2>Daftar media</h2><span class="bantuan" id="iklanHitung"></span></div>
+        <p class="bantuan">Diputar berurutan dari atas. Perubahan baru berlaku di layar setelah klik <b>Simpan</b>.</p>
+        <ul id="iklanDaftar" class="daftarIklan"></ul>
+        <p id="iklanKosong" class="bantuan">Belum ada media. Tambahkan gambar atau video di sebelah kiri.</p>
+      </div>
+    </form>
 
-<div class="bar-kirim" id="bar-kirim" hidden>
-  <div class="bar-isi">
-    <progress id="bar-progres" max="1" value="0" aria-label="Kelengkapan"></progress>
-    <p id="kurang" class="kurang" role="status" aria-live="polite"></p>
-    <button type="button" id="btn-kirim" class="btn btn-utama" disabled>Kirim</button>
+    <form id="formTampilan" class="panel dua" hidden>
+      <div class="kolom">
+      <div class="card">
+        <h2>Judul dashboard admin</h2>
+        <label for="dash">Judul</label>
+        <input id="dash" required maxlength="40" autocomplete="off" placeholder="Dashboard Admin">
+        <label for="dashSub">Teks di bawah judul <span class="opsional">(boleh dikosongkan)</span></label>
+        <input id="dashSub" maxlength="60" autocomplete="off">
+        <p class="bantuan">Tampil di bagian atas halaman ini dan di tab browser. Ubah sesuai tema acara.</p>
+      </div>
+      <div class="card">
+        <h2>Judul layar</h2>
+        <label for="judul">Judul</label>
+        <input id="judul" required maxlength="40" autocomplete="off" placeholder="TOP SPENDER">
+        <label for="subjudul">Teks di bawah judul <span class="opsional">(boleh dikosongkan)</span></label>
+        <input id="subjudul" maxlength="60" autocomplete="off" placeholder="Magical Midnight Shopping">
+        <div class="pratinjauJudul" aria-label="Pratinjau judul di layar">
+          <strong id="pvJudul"></strong>
+          <span id="pvSub"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Warna background</h2>
+        <fieldset><div class="pilihan">
+          <label><input type="radio" name="tema" value="hangat" checked><span class="warna w-hangat">Hangat</span></label>
+          <label><input type="radio" name="tema" value="safir"><span class="warna w-safir">Biru Safir</span></label>
+          <label><input type="radio" name="tema" value="zamrud"><span class="warna w-zamrud">Zamrud</span></label>
+          <label><input type="radio" name="tema" value="ungu"><span class="warna w-ungu">Ungu</span></label>
+        </div></fieldset>
+        <p class="bantuan">Warna dipakai jika tidak ada foto background.</p>
+      </div>
+      <div class="card">
+        <h2>Nominal di layar</h2>
+        <label class="saklar">
+          <input type="checkbox" id="samarkan" role="switch">
+          <span class="geser" aria-hidden="true"></span>
+          <span>Samarkan angka belakang <output id="ketSamarkan">Tidak aktif</output></span>
+        </label>
+        <p class="bantuan">Aktif: Rp 13.515.&bull;&bull;&bull;. Tidak aktif: Rp 13.515.000. Angka yang disamarkan tidak dikirim ke layar.</p>
+      </div>
+      </div>
+      <div class="card">
+        <h2>Foto background</h2>
+        <label for="berkas">Unggah foto dari perangkat</label>
+        <div class="panduanFoto">
+          <strong>Ukuran ideal: 1920 × 1080 piksel</strong> (landscape 16:9, JPG)
+          <ul>
+            <li>Minimal 1280 × 720, di bawah itu akan tampak buram di monitor.</li>
+            <li>Ukuran file ideal 300–800 KB. Foto lebih besar diperkecil otomatis.</li>
+            <li>Pilih foto dengan area tenang di tengah agar tulisan tetap jelas.</li>
+          </ul>
+        </div>
+        <input id="berkas" type="file" accept="image/jpeg,image/png,image/webp">
+        <img id="pratinjau" alt="Pratinjau background" hidden>
+        <p class="bantuan" id="statusFoto"></p>
+        <button type="button" id="hapusFoto" class="tombol bahaya">Hapus foto</button>
+        <label for="gambar">Atau link foto</label>
+        <input id="gambar" maxlength="500" placeholder="bg/promo.jpg atau https://..." autocomplete="off">
+        <label for="gelap">Gelapkan foto: <output id="nilaiGelap">45</output>%</label>
+        <input id="gelap" type="range" min="0" max="80" value="45">
+        <button id="terapkan" class="utama" disabled>Terapkan ke layar</button>
+      </div>
+    </form>
   </div>
+</main>
+</div>
 </div>
 
-<script src="versi.js?v=2"></script>
-<script src="config.js?v=48"></script>
-<script src="core.js?v=51"></script>
-<script src="jsqr.js?v=48"></script>
-<script src="denah3d.js?v=1"></script>
-<script src="index.js?v=52"></script>
+<dialog id="popup" class="popup" aria-labelledby="popupJudul" aria-describedby="popupIsi">
+  <div class="badan">
+    <div id="popupIkon" class="ikon" aria-hidden="true"></div>
+    <h3 id="popupJudul"></h3>
+    <p id="popupLencana" class="lencana" hidden></p>
+    <p id="popupIsi" class="isi"></p>
+    <dl id="popupRincian" class="rincian" hidden></dl>
+  </div>
+  <div class="aksi">
+    <button type="button" id="popupTidak" class="tidak" hidden></button>
+    <button type="button" id="popupYa" class="ya">OK</button>
+  </div>
+  <div id="popupWaktu" class="waktu" hidden></div>
+</dialog>
+
+<script src="config.js?v=19"></script>
+<script src="api.js?v=19"></script>
+<script src="xlsx.js?v=19"></script>
+<script src="sesi.js?v=26"></script>
+<script src="kelola.js?v=26"></script>
+<script src="iklan.js?v=26"></script>
+<script src="admin.js?v=26"></script>
 </body>
 </html>

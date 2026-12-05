@@ -1,0 +1,64 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+:root { --t1: #3b2a1a; --t2: #7a3b22; --t3: #2f4a24; --dasar: #1a1410; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { height: 100vh; overflow: hidden; background: var(--dasar); color: #fff; font-family: 'Manrope', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+
+/* Latar memenuhi seluruh layar, berapa pun rasio monitornya */
+#latar { position: fixed; inset: 0; background:
+  radial-gradient(circle at 12% 18%, var(--t3), transparent 45%), radial-gradient(circle at 85% 80%, var(--t2), transparent 50%),
+  radial-gradient(circle at 70% 10%, var(--t1), transparent 45%), var(--dasar); }
+body[data-tema="safir"] { --t1: #1a4a9a; --t2: #0d6fa8; --t3: #231a6b; --dasar: #070d24; }
+body[data-tema="zamrud"] { --t1: #0f7a58; --t2: #3b6b17; --t3: #0b4b49; --dasar: #04140f; }
+body[data-tema="ungu"] { --t1: #6a2bb8; --t2: #b02a73; --t3: #2b2f9c; --dasar: #120a26; }
+#latar { transition: opacity .4s ease; }
+body.memuat #latar { opacity: 0; }
+#foto { position: absolute; inset: 0; background: center / cover no-repeat; }
+.berfoto #foto::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,var(--gelap, .45)); }
+
+/* Panggung 1920x1080, diskalakan mengikuti monitor */
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; display: grid; place-items: center; }
+#kartu { width: 1120px; padding: 36px 56px 40px; border-radius: 30px; background: rgba(22, 16, 14, .62); border: 1.5px solid rgba(255,255,255,.16);
+  backdrop-filter: blur(30px) saturate(1.2); -webkit-backdrop-filter: blur(30px) saturate(1.2); box-shadow: 0 30px 80px rgba(0,0,0,.4); }
+#tandaLive { display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 26px; font-weight: 700; }
+#tandaLive i { width: 15px; height: 15px; border-radius: 50%; background: #ff2d4f; animation: denyut 1.8s ease-in-out infinite; }
+#tandaLive.putus i { background: #888; animation: none; }
+@keyframes denyut { 50% { opacity: .35; } }
+h1 { margin-top: 12px; text-align: center; font-size: 56px; font-weight: 800; letter-spacing: -.5px; line-height: 1.15; white-space: nowrap; overflow: hidden; }
+#mall { margin-top: 4px; text-align: center; font-size: 26px; font-weight: 500; letter-spacing: .4px; color: rgba(255,255,255,.72); overflow-wrap: anywhere; }
+#mall:empty { display: none; }
+
+#kepala, .baris { display: grid; grid-template-columns: 70px minmax(0, 1fr) 230px 330px; column-gap: 16px; align-items: center; padding: 0 22px; }
+#kepala { margin-top: 26px; height: 64px; font-size: 22px; font-weight: 500; color: rgba(255,255,255,.5); border-top: 1px solid rgba(255,255,255,.16); }
+#kepala span:last-child, .total { text-align: right; }
+#daftar { display: grid; grid-template-rows: repeat(10, 62px); gap: 6px; }
+.baris { border-radius: 12px; background: linear-gradient(90deg, rgba(255,255,255,.07), rgba(255,255,255,.03)); font-size: 30px; font-weight: 500; }
+.angka { font-size: 28px; color: rgba(255,255,255,.7); }
+.nama { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.no { font-size: 26px; color: rgba(255,255,255,.62); }
+.total { font-weight: 600; white-space: nowrap; }
+.kosong { opacity: .4; }
+.tanpa-nominal .total, .tanpa-nominal #kepalaTotal { display: none; }
+.tanpa-nominal #kepala, .tanpa-nominal .baris { grid-template-columns: 70px minmax(0, 1fr) 230px; }
+.naik { animation: kilau 1.4s ease-in-out 2; }
+@keyframes kilau { 50% { background: rgba(255,255,255,.22); } }
+#status { position: absolute; right: 26px; bottom: 14px; font-size: 16px; color: rgba(255,255,255,.55); }
+@media (prefers-reduced-motion: reduce) { #tandaLive i, .naik { animation: none; } }
+
+/* QR kecil di pojok kanan bawah, tidak mengganggu papan peringkat */
+#panelQr { position: absolute; right: 36px; bottom: 32px; padding: 12px 12px 10px; border-radius: 18px; text-align: center; background: rgba(22,16,14,.62); border: 1.5px solid rgba(255,255,255,.16);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+#panelQr[hidden] { display: none; }
+#qr { display: block; margin: 0 auto 8px; border-radius: 8px; background: #fff; }
+#panelQr p { font-size: 15px; font-weight: 600; color: rgba(255,255,255,.8); }
+#status { right: auto; left: 26px; }
+#status:empty { display: none; }
+
+/* Iklan layar penuh yang tampil bergantian dengan papan peringkat */
+#iklan { position: fixed; inset: 0; z-index: 50; background: #000; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .7s ease, visibility 0s .7s; }
+#iklan.tampil { opacity: 1; visibility: visible; transition: opacity .7s ease; }
+#iklan > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border: 0; background: #000; opacity: 0; transition: opacity .7s ease; }
+#iklan > .tampil { opacity: 1; }
+
+/* Menunggu status papan/iklan dari server: layar hitam, papan tidak sempat terlihat */
+html.tunggu, html.tunggu body { background: #000; }
+html.tunggu body > *:not(#iklan):not(script) { visibility: hidden; }
