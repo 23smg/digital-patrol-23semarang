@@ -98,7 +98,8 @@
     return Math.round(Math.min(maks, Math.max(judul, lebar + 2)) * 10) / 10;
   }
 
-  function buat(nama, kolom, baris) {
+  // XML satu lembar kerja (judul tebal di baris 1, filter, kolom dipaskan, cetak pas lebar halaman).
+  function lembarXml(kolom, baris) {
     var xml = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
       '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
       '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>',
@@ -133,10 +134,13 @@
     if (baris.length) xml.push('<autoFilter ref="A1:' + huruf(kolom.length - 1) + (baris.length + 1) + '"/>');
     xml.push('<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>');
 
-    var nm = esc(namaSheet(nama));
+    return xml.join("");
+  }
+
+  function gayaXml() {
     var gaya = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-      '<numFmts count="3"><numFmt numFmtId="164" formatCode="dd/mm/yyyy\\ hh:mm:ss"/><numFmt numFmtId="165" formatCode="0.000000"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy"/></numFmts>' +
+      '<numFmts count="4"><numFmt numFmtId="164" formatCode="dd/mm/yyyy\\ hh:mm:ss"/><numFmt numFmtId="165" formatCode="0.000000"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy"/><numFmt numFmtId="167" formatCode="0.0%"/></numFmts>' +
       '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
       '<font><b/><sz val="11"/><color rgb="FF9B1C31"/><name val="Calibri"/></font></fonts>' +
       '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
@@ -156,18 +160,39 @@
       '<xf numFmtId="1" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="center"/></xf>' +
       '<xf numFmtId="49" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="center"/></xf>' +
       '<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="left"/></xf>' +
-      '<xf numFmtId="9" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="center"/></xf></cellXfs>' +
+      '<xf numFmtId="167" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" horizontal="center"/></xf></cellXfs>' +
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
-    return zip([
-      { n: "[Content_Types].xml", d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
-      { n: "_rels/.rels", d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
-      { n: "xl/workbook.xml", d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + nm + '" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">&apos;' + nm.replace(/&apos;/g, "") + '&apos;!$1:$1</definedName></definedNames></workbook>' },
-      { n: "xl/_rels/workbook.xml.rels", d: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
-      { n: "xl/styles.xml", d: gaya },
-      { n: "xl/worksheets/sheet1.xml", d: xml.join("") }
-    ]);
+    return gaya;
   }
 
-  w.Xlsx = { buat: buat };
+  var HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  var NS_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+  // Satu berkas Excel dengan satu atau beberapa lembar: lembar = [{ nama, kolom, baris }].
+  function bukuBanyak(lembar) {
+    var dipakai = {}, nama = lembar.map(function (l) {
+      var n = namaSheet(l.nama), c = n, k = 2;
+      while (dipakai[c.toLowerCase()]) c = n.slice(0, 27) + " (" + (k++) + ")";
+      dipakai[c.toLowerCase()] = 1;
+      return esc(c);
+    });
+    var tipeLembar = lembar.map(function (l, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join("");
+    var daftarSheet = nama.map(function (n, i) { return '<sheet name="' + n + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join("");
+    var judulCetak = nama.map(function (n, i) { return '<definedName name="_xlnm.Print_Titles" localSheetId="' + i + '">&apos;' + n.replace(/&apos;/g, "") + '&apos;!$1:$1</definedName>'; }).join("");
+    var relLembar = lembar.map(function (l, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + NS_REL + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join("");
+    var berkas = [
+      { n: "[Content_Types].xml", d: HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' + tipeLembar + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+      { n: "_rels/.rels", d: HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + NS_REL + '/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { n: "xl/workbook.xml", d: HEAD + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + NS_REL + '"><sheets>' + daftarSheet + '</sheets><definedNames>' + judulCetak + '</definedNames></workbook>' },
+      { n: "xl/_rels/workbook.xml.rels", d: HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + relLembar + '<Relationship Id="rId' + (lembar.length + 1) + '" Type="' + NS_REL + '/styles" Target="styles.xml"/></Relationships>' },
+      { n: "xl/styles.xml", d: gayaXml() }
+    ];
+    lembar.forEach(function (l, i) { berkas.push({ n: "xl/worksheets/sheet" + (i + 1) + ".xml", d: lembarXml(l.kolom, l.baris) }); });
+    return zip(berkas);
+  }
+
+  function buat(nama, kolom, baris) { return bukuBanyak([{ nama: nama, kolom: kolom, baris: baris }]); }
+
+  w.Xlsx = { buat: buat, bukuBanyak: bukuBanyak };
 })(window);
